@@ -420,8 +420,8 @@ function DexTab({ progress }: { progress: Progress }) {
       <h3>
         先生図鑑 {found}/{BOSSES.length}
       </h3>
-      {/* Tile grid: tap a defeated teacher to open their card. Met-but-unbeaten teachers
-          show as a silhouette; unmet ones as "?". Stars = skill level. */}
+      {/* Tile grid: every teacher's photo is visible from the start, in grey until beaten.
+          Tap a defeated teacher to open their card. Stars = skill level. */}
       <div className="dex-tiles">
         {BOSSES.map((b, i) => {
           const wins = progress.defeated[b.id] ?? 0;
@@ -439,7 +439,7 @@ function DexTab({ progress }: { progress: Progress }) {
             >
               <span className="dex-tile-art">
                 <span className="dex-tile-no">{String(i + 1).padStart(3, "0")}</span>
-                {state !== "unknown" && b.image ? (
+                {b.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={b.image} alt="" draggable={false} />
                 ) : (

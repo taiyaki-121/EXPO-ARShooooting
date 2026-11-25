@@ -4169,20 +4169,13 @@ body,
   font-weight: 900;
 }
 
-/* met but not beaten: a black silhouette on a muted tile */
-.dex-tile.seen .dex-tile-art {
-  filter: saturate(0.35) brightness(0.75);
+/* not beaten yet (met or not): the teacher is shown in grey on a muted tile */
+.dex-tile:not(.caught) .dex-tile-art {
+  filter: grayscale(1) brightness(0.7);
 }
 
-.dex-tile.seen .dex-tile-art img {
-  filter: brightness(0) drop-shadow(0 0 2px rgba(255, 255, 255, 0.6));
-}
-
-/* never met: dark, dashed */
 .dex-tile.unknown .dex-tile-art {
-  border: 2px dashed rgba(255, 255, 255, 0.3);
-  background: rgba(255, 255, 255, 0.05);
-  box-shadow: none;
+  filter: grayscale(1) brightness(0.5);
 }
 
 .dex-tile-stars {
