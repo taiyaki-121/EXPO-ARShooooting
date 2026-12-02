@@ -1,41 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Progress, Stats } from "./game-data";
+import type { Progress } from "./game-data";
 import { RankEntry, getLeaderboard, playfabEnabled } from "./playfab";
-import { collectionRate, finisherMultiplier } from "./progress";
 
-// Shown to every phone once staff start the final boss.
-// The shared battle itself comes next; for now this shows what the player brings into it.
-export function FinalBossScreen({ progress, stats }: { progress: Progress; stats: Stats }) {
-  const rate = Math.round(collectionRate(progress) * 100);
-  const multiplier = finisherMultiplier(progress).toFixed(1);
-
-  return (
-    // Background art: public/stage/boss-stage.jpg (falls back to the gradient until it exists)
-    <main className="center-screen boss-stage">
-      <div className="card">
-        <h1>😈 大ボス戦</h1>
-        <p className="sub">ステージイベントが始まりました！ステージに注目してください。</p>
-        <ul className="stat-list">
-          <li>
-            <span className="stat-label">プレイヤー</span> {progress.nickname}
-          </li>
-          <li>
-            <span className="stat-label">攻撃力</span> {stats.attack}
-          </li>
-          <li>
-            <span className="stat-label">収集度</span> {rate}%
-          </li>
-          <li>
-            <span className="stat-label">必殺技倍率</span> ×{multiplier}
-          </li>
-        </ul>
-      </div>
-    </main>
-  );
-}
-
+// The 大ボス戦 phase is raid-screen.tsx; this file keeps the results screen.
 export function ResultsScreen({ progress }: { progress: Progress }) {
   const [ranking, setRanking] = useState<RankEntry[] | null>(null);
 

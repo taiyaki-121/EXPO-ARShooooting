@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   BossDef,
   GEAR,
@@ -11,8 +11,11 @@ import {
   skillLevel,
 } from "./game-data";
 import { Drops, rollDrops } from "./progress";
-import TeacherModel from "./teacher-model";
-import { useBattle } from "./use-battle";
+import { RsbResult, rsbConfig, rsbSrc } from "./rsb";
+
+// A teacher battle runs in the random-skill battle page (public/battle/random_skill_battle.html)
+// inside an iframe. When it reports the result, this screen shows the rewards.
+const RESULT_DELAY_MS = 1200; // let the final battle message show before the overlay
 
 export default function Battle({
   monster,
@@ -26,140 +29,64 @@ export default function Battle({
   onFinish: (drops: Drops | null) => void;
 }) {
   const { nickname, score } = progress;
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<RsbResult | null>(null);
   const [drops, setDrops] = useState<Drops | null>(null);
-  const battle = useBattle(monster.hp, stats, monster.attackPercent);
-  const won = battle.status === "won";
+  const won = result?.won === true;
   const reward = monster.hp * 10;
   // progress only updates after もどる, so these describe the state before this win
   const winsBefore = progress.defeated[monster.id] ?? 0;
   const levelBefore = skillLevel(winsBefore);
   const levelAfter = skillLevel(winsBefore + 1);
 
+  // Fixed for this battle: stats or progress changing mid-fight must not reload the iframe
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const src = useMemo(() => rsbSrc(rsbConfig(monster, stats, nickname, progress)), [monster.id]);
+
+  useEffect(() => {
+    let timer: number | undefined;
+    function onMessage(e: MessageEvent) {
+      if (e.origin !== window.location.origin || e.data?.type !== "rsb:end") return;
+      const r: RsbResult = { won: !!e.data.won, turns: Number(e.data.turns) || 0 };
+      timer = window.setTimeout(() => setResult((prev) => prev ?? r), RESULT_DELAY_MS);
+    }
+    window.addEventListener("message", onMessage);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      window.clearTimeout(timer);
+    };
+  }, [attempt]);
+
   useEffect(() => {
     if (won) setDrops((d) => d ?? rollDrops(monster, stats, progress));
   }, [won, monster, stats, progress]);
 
-  useEffect(() => {
-    let stream: MediaStream | null = null;
-    let cancelled = false;
-
-    async function startCamera() {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        setCameraError("このブラウザではカメラを利用できません。");
-        return;
-      }
-      try {
-        // Prefer the rear camera on phones
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
-          audio: false,
-        });
-      } catch {
-        try {
-          // Fall back to any available (e.g. PC webcam)
-          stream = await navigator.mediaDevices.getUserMedia({
-            video: true,
-            audio: false,
-          });
-        } catch {
-          setCameraError("カメラを利用できません。カメラなしでバトルできます。");
-          return;
-        }
-      }
-      if (cancelled) {
-        stream.getTracks().forEach((t) => t.stop());
-        return;
-      }
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.play().catch(() => {});
-      }
-    }
-
-    startCamera();
-    return () => {
-      cancelled = true;
-      stream?.getTracks().forEach((t) => t.stop());
-    };
-  }, []);
-
-  const monsterPct = (battle.monsterHp / battle.monsterMaxHp) * 100;
-  const playerPct = (battle.playerHp / battle.playerMaxHp) * 100;
+  function retry() {
+    setResult(null);
+    setDrops(null);
+    setAttempt((a) => a + 1);
+  }
 
   return (
-    <div className="battle-screen">
-      <video ref={videoRef} className="battle-video" playsInline muted />
-      <div className="battle-shade" />
-      {cameraError && <div className="camera-error">{cameraError}</div>}
+    <div className="battle-screen rsb-screen">
+      <iframe
+        key={attempt}
+        className="rsb-frame"
+        src={src}
+        title={`${monster.name}とのバトル`}
+      />
+      {!result && (
+        <button className="btn small rsb-escape" onClick={() => onFinish(null)}>
+          にげる
+        </button>
+      )}
 
-      <div className="battle-hud">
-        <div className="battle-score">
-          <span>スコア</span>
-          <strong>{score.toLocaleString()} <small>pt</small></strong>
-        </div>
-        <div className="hp-block">
-          <div className="hp-heading">
-            <span className="hp-badge monster-badge" aria-hidden="true">
-              {monster.emoji}
-            </span>
-            <div className="hp-label">
-              <strong>{monster.name}</strong>
-              <span>
-                {battle.monsterHp} / {battle.monsterMaxHp} HP
-              </span>
-            </div>
-          </div>
-          <div className="hp-bar">
-            <div className="hp-fill monster" style={{ width: `${monsterPct}%` }} />
-          </div>
-        </div>
-        <div className="hp-block">
-          <div className="hp-heading">
-            <span className="hp-badge player-badge" aria-hidden="true">
-              🧑
-            </span>
-            <div className="hp-label">
-              <strong>{nickname}</strong>
-              <span>
-                {battle.playerHp} / {battle.playerMaxHp} HP
-              </span>
-            </div>
-          </div>
-          <div className="hp-bar">
-            <div className="hp-fill player" style={{ width: `${playerPct}%` }} />
-          </div>
-        </div>
-      </div>
-
-      <TeacherModel boss={monster} dodging={battle.dodging} />
-
-      <div className="battle-message">{battle.message}</div>
-
-      {battle.status === "fighting" ? (
-        <div className="battle-controls">
-          <button
-            className="btn attack"
-            onClick={battle.attack}
-            disabled={!battle.attackReady}
-          >
-            ⚔️ 攻撃
-          </button>
-          <button
-            className="btn dodge"
-            onClick={battle.dodge}
-            disabled={!battle.dodgeReady}
-          >
-            💨 回避
-          </button>
-        </div>
-      ) : (
+      {result && (
         <div className="result-overlay">
           <h2>{won ? "🎉 勝利！" : "💀 敗北..."}</h2>
           <p>
             {won
-              ? `${monster.name}を倒した！ +${reward} pt`
+              ? `${monster.name}を倒した！（${result.turns}ターン） +${reward} pt`
               : `${monster.name}に負けてしまった。`}
           </p>
           {won && drops && (
@@ -200,8 +127,8 @@ export default function Battle({
             <strong>{(score + (won ? reward : 0)).toLocaleString()} pt</strong>
           </div>
           <div className="result-buttons">
-            {battle.status === "lost" && (
-              <button className="btn" onClick={battle.reset}>
+            {!won && (
+              <button className="btn" onClick={retry}>
                 もう一度
               </button>
             )}

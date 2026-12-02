@@ -6,7 +6,6 @@ export function boostText(boost: Partial<Stats>) {
   return Object.entries(boost)
     .map(([key, value]) => {
       const label = STAT_LABELS[key as keyof Stats];
-      if (key === "dodgeCooldownMs") return `${label} ${((value ?? 0) / 1000).toFixed(1)}秒`;
       const unit = key === "goldBonus" || key === "rareBonus" ? "%" : "";
       return `${label} +${value}${unit}`;
     })

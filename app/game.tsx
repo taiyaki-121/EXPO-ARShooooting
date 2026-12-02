@@ -6,7 +6,8 @@ import CodewordEntry from "./codeword-entry";
 import Entry from "./entry";
 import { useEventPhase } from "./event-phase";
 import Explore from "./explore";
-import { FinalBossScreen, ResultsScreen } from "./final-stage";
+import { ResultsScreen } from "./final-stage";
+import RaidScreen from "./raid-screen";
 import { BossDef, TITLES, needsStarterGear, parseCode, titleName } from "./game-data";
 import Home from "./home";
 import { applyWin, chooseStarterGear, computeStats, markSeen, useProgress } from "./progress";
@@ -74,7 +75,7 @@ export default function Game() {
   if (phase !== "collect" && screen.name !== "battle") {
     content =
       phase === "final" ? (
-        <FinalBossScreen progress={progress} stats={stats} />
+        <RaidScreen progress={progress} stats={stats} update={update} />
       ) : (
         <ResultsScreen progress={progress} />
       );

@@ -5,21 +5,21 @@ export const PLAYER_MAX_HP = 100;
 
 export type Stats = {
   attack: number;
-  dodgeCooldownMs: number;
+  speed: number; // すばやさ: higher acts first each turn
   goldBonus: number; // percent
   rareBonus: number; // percent, multiplies item drop chances
 };
 
 export const BASE_STATS: Stats = {
   attack: 10,
-  dodgeCooldownMs: 3500,
+  speed: 10,
   goldBonus: 0,
   rareBonus: 0,
 };
 
 export const STAT_LABELS: Record<keyof Stats, string> = {
   attack: "攻撃力",
-  dodgeCooldownMs: "回避クールタイム",
+  speed: "すばやさ",
   goldBonus: "ゴールドボーナス",
   rareBonus: "レアドロップ率",
 };
@@ -54,6 +54,7 @@ export type BossDef = {
   subject: string;
   hp: number;
   attackPercent: number; // each enemy hit takes this % of the player's max HP
+  speed: number; // すばやさ, compared with the player's each turn
   gold: [number, number];
   drops: { itemId: string; chance: number }[];
   description: string;
@@ -83,6 +84,7 @@ export const BOSSES: BossDef[] = [
     subject: "鈴木",
     hp: 50,
     attackPercent: 8,
+    speed: 8,
     gold: [30, 50],
     drops: drops("brush"),
     description:
@@ -100,12 +102,13 @@ export const BOSSES: BossDef[] = [
     subject: "大澤",
     hp: 60,
     attackPercent: 10,
+    speed: 11,
     gold: [30, 50],
     drops: drops("whistle"),
     description:
       "毎日Red bullを一本注入して稼働している。しかし、翼を授かったまま普通に熟睡できることが判明。カフェインへの耐性はS+。",
     voice: "一本飲んだので、今からちょっと寝ます。",
-    skill: { name: "全力ダッシュ", description: "回避が速くなる", boostPerLevel: { dodgeCooldownMs: -250 } },
+    skill: { name: "全力ダッシュ", description: "すばやさが上がる", boostPerLevel: { speed: 2 } },
     image: "/teachers/osawa.png",
     card: "/teachers/osawa-card.png",
     hue: 48,
@@ -117,6 +120,7 @@ export const BOSSES: BossDef[] = [
     subject: "八木",
     hp: 90,
     attackPercent: 14,
+    speed: 16,
     gold: [60, 90],
     drops: drops("flask"),
     description:
@@ -134,6 +138,7 @@ export const BOSSES: BossDef[] = [
     subject: "大橋",
     hp: 50,
     attackPercent: 9,
+    speed: 9,
     gold: [30, 50],
     drops: drops("apron"),
     description:
@@ -151,11 +156,12 @@ export const BOSSES: BossDef[] = [
     subject: "柴田",
     hp: 70,
     attackPercent: 12,
+    speed: 12,
     gold: [40, 60],
     drops: drops("compass"),
     description: "キャンプとBBQが大好きなアウトドアタイプ。",
     voice: "今度のキャンプも、ぜんぶビデオに撮っておきますね。",
-    skill: { name: "最適解", description: "回避が速くなる", boostPerLevel: { dodgeCooldownMs: -300 } },
+    skill: { name: "最適解", description: "すばやさが上がる", boostPerLevel: { speed: 3 } },
     image: "/teachers/shibata.png",
     card: "/teachers/shibata-card.png",
     hue: 18,
@@ -167,6 +173,7 @@ export const BOSSES: BossDef[] = [
     subject: "二村",
     hp: 60,
     attackPercent: 10,
+    speed: 10,
     gold: [30, 50],
     drops: drops("passport"),
     description:
@@ -184,6 +191,7 @@ export const BOSSES: BossDef[] = [
     subject: "狩野",
     hp: 70,
     attackPercent: 12,
+    speed: 12,
     gold: [40, 60],
     drops: drops("wrench"),
     description:
@@ -201,12 +209,13 @@ export const BOSSES: BossDef[] = [
     subject: "加藤",
     hp: 60,
     attackPercent: 10,
+    speed: 10,
     gold: [30, 50],
     drops: drops("coffee-mill"),
     description:
       "豆を挽くところから始める本格派。香りや過程そのものを楽しむ優雅な生息スタイル。",
     voice: "まずは豆を挽くところから始めましょうか。",
-    skill: { name: "じっくり抽出", description: "回避が速くなりレア率が上がる", boostPerLevel: { dodgeCooldownMs: -150, rareBonus: 8 } },
+    skill: { name: "じっくり抽出", description: "すばやさとレア率が上がる", boostPerLevel: { speed: 1, rareBonus: 8 } },
     image: "/teachers/kato.png",
     card: "/teachers/kato-card.png",
     hue: 32,
@@ -253,8 +262,8 @@ export const GEAR: GearDef[] = [
     id: "boots",
     name: "疾風のくつ",
     emoji: "👟",
-    description: "回避のクールタイムが短くなる。",
-    boost: { full: { dodgeCooldownMs: -1200 }, lite: { dodgeCooldownMs: -500 } },
+    description: "すばやさが大きく上がる。",
+    boost: { full: { speed: 8 }, lite: { speed: 3 } },
   },
   {
     id: "charm",
