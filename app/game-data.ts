@@ -64,6 +64,9 @@ export type BossDef = {
   // 3D model) and a finished 図鑑 card shown in the 図鑑 detail view.
   image?: string;
   card?: string;
+  // 3D model (.glb) in public/models/: a 3D view you can play with in the 図鑑, and the
+  // teacher in battle instead of the photo.
+  model?: string;
   // Theme colour (hue 0-360) for the 図鑑 tile; matches the teacher's card.
   hue?: number;
 };
@@ -93,6 +96,7 @@ export const BOSSES: BossDef[] = [
     skill: { name: "言霊", description: "攻撃力が上がる", boostPerLevel: { attack: 2 } },
     image: "/teachers/suzuki.png",
     card: "/teachers/suzuki-card.png",
+    model: "/models/suzuki.glb",
     hue: 180,
   },
   {

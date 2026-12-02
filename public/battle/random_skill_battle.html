@@ -173,7 +173,67 @@ td.n{text-align:right;white-space:nowrap}
 @keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
 @media(min-height:780px) and (min-width:420px){.stage{--sh:400px}.card{min-height:92px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+.spr canvas.m3d{display:block;height:100%;width:auto;filter:drop-shadow(0 5px 3px #0007)}
 </style>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
+<script type="module">
+/* 先生の3Dモデル（.glb）。CFG.foe.model があれば 写真の代わりに3Dで表示。
+   読み込めなければ 写真のまま。head / armL / armR という名前の部品があれば 腕や頭も動く。 */
+const cfg=(()=>{try{const m=location.hash.match(/cfg=([^&]+)/);return m?JSON.parse(decodeURIComponent(m[1])):null}catch(_){return null}})();
+const url=cfg&&cfg.foe&&cfg.foe.model;
+if(url){
+  try{
+    const THREE=await import('three');
+    const {GLTFLoader}=await import('./vendor/three/examples/jsm/loaders/GLTFLoader.js');
+    start(THREE,await new GLTFLoader().loadAsync(url));
+  }catch(e){console.warn('3D model not used:',e)}
+}
+function start(THREE,gltf){
+  const W=300,H=360;
+  const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
+  renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
+  renderer.setSize(W,H,false);
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  const canvas=renderer.domElement;canvas.className='m3d';
+  const scene=new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff,0x445066,2.2));
+  const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(2,4,3);scene.add(sun);
+  /* 大きさを そろえる：高さ2、足元を y=0、中心を x=z=0 */
+  const model=gltf.scene,box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3());
+  const s=2/(size.y||1);model.scale.setScalar(s);
+  const c=box.getCenter(new THREE.Vector3());model.position.set(-c.x*s,-box.min.y*s,-c.z*s);
+  const root=new THREE.Group();root.add(model);scene.add(root);
+  const cam=new THREE.PerspectiveCamera(28,W/H,.1,50);cam.position.set(0,1.1,5.2);cam.lookAt(0,1,0);
+  const mixer=gltf.animations.length?new THREE.AnimationMixer(model):null;
+  if(mixer)mixer.clipAction(gltf.animations[0]).play();
+  const part=n=>model.getObjectByName(n),P={head:part('head'),armL:part('armL'),armR:part('armR')};
+  const rest=new Map(Object.values(P).filter(Boolean).map(o=>[o,o.rotation.clone()]));
+  const rot=(o,x=0,z=0)=>{const r=o&&rest.get(o);if(r)o.rotation.set(r.x+x,r.y,r.z+z)};
+  /* 写真と入れ替え（バトルをやり直すと #enemies が作り直されるので 毎回はめ直す） */
+  const mount=()=>{const spr=document.querySelector('#enemies .en .spr');if(spr&&!spr.contains(canvas))spr.replaceChildren(canvas)};
+  mount();new MutationObserver(mount).observe(document.getElementById('enemies'),{childList:true});
+  /* ダメージ：のけぞる。こうげき：前に ふみこんで 腕を ふる。たおれる：うしろに たおれる */
+  let hitT=0,atkT=0,downK=0;
+  new MutationObserver(()=>{if(canvas.closest('.en.hit'))hitT=.45}).observe(document.getElementById('enemies'),{subtree:true,attributes:true,attributeFilter:['class']});
+  addEventListener('rsb-foe-act',()=>{atkT=.7});
+  const clock=new THREE.Clock();
+  renderer.setAnimationLoop(()=>{
+    const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
+    if(mixer)mixer.update(dt);
+    hitT=Math.max(0,hitT-dt);atkT=Math.max(0,atkT-dt);
+    const dead=!!canvas.closest('.en.dead');downK=Math.min(1,Math.max(0,downK+(dead?dt*2.5:-dt*4)));
+    const a=atkT>0?Math.sin((1-atkT/.7)*Math.PI):0; /* 0→1→0 */
+    root.rotation.y=Math.sin(t*.8)*.3;
+    root.rotation.x=-hitT*.5+a*.25-downK*1.4;
+    root.position.z=a*.6;
+    root.position.y=Math.sin(t*2)*.03+(atkT>0?a*.15:0);
+    rot(P.head,Math.sin(t*.9)*.05-hitT*.4);
+    rot(P.armR,-a*2.2,-Math.sin(t*1.6)*.05);
+    rot(P.armL,hitT*-1.2,Math.sin(t*1.6)*.05+hitT*.8);
+    renderer.render(scene,cam);
+  });
+}
+</script>
 </head>
 <body>
 <div class="game">
@@ -787,6 +847,7 @@ async function act(a){
   const s=a.s;if(!s)return;
   log.length=0;
   if(s.guard){await s.run(u);return}
+  if(u.side==='e')window.dispatchEvent(new Event('rsb-foe-act')); /* 3Dモデルの こうげきモーション */
   await say(s.start?s.start(u):s===E.atk?`${u.name}の こうげき！`:isSpell(s.n)?`${u.name}は ${s.n}を となえた！`:`${u.name}の ${s.n}！`,500);
   if(!u.auto&&u.mp<s.mp){await say('MPが たりない！');return}
   if(!u.auto)u.mp-=s.mp;update();
