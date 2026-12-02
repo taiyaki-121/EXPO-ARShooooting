@@ -4902,3 +4902,78 @@ body,
 .rsb-raid-overlay .raid-finisher {
   width: min(100%, 360px);
 }
+
+/* 図鑑: playable 3D teacher (teacher-3d.tsx). --h = teacher hue */
+.dex-view-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #edf1ff;
+}
+
+.dex-view-tabs button {
+  flex: 1;
+  padding: 8px 0;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: #4a5a80;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.dex-view-tabs button[aria-selected="true"] {
+  background: #fff;
+  color: #1c2945;
+  box-shadow: 0 1px 4px #1c294533;
+}
+
+.teacher-3d {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.teacher-3d-view {
+  position: relative;
+  height: min(56vh, 420px);
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 35%, hsl(var(--h) 80% 92%), hsl(var(--h) 55% 70%));
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+
+.teacher-3d-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.teacher-3d-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: #1c2945;
+  font-weight: 700;
+}
+
+.teacher-3d-hint {
+  color: #4a70f5;
+  font-weight: 700;
+}
+
+.teacher-3d-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.teacher-3d-actions .btn {
+  padding: 10px 6px;
+  font-size: 0.95rem;
+}

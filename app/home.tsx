@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
+import dynamic from "next/dynamic";
+
+// three.js is only loaded when a 3D teacher is opened in the 図鑑
+const Teacher3D = dynamic(() => import("./teacher-3d"), { ssr: false });
 import {
   BASE_STATS,
   BOSSES,
@@ -435,6 +439,7 @@ function speak(text: string) {
 
 function DexTab({ progress }: { progress: Progress }) {
   const [open, setOpen] = useState<BossDef | null>(null);
+  const [view, setView] = useState<"3d" | "card">("3d");
   const found = BOSSES.filter((b) => progress.defeated[b.id]).length;
 
   return (
@@ -455,7 +460,10 @@ function DexTab({ progress }: { progress: Progress }) {
               key={b.id}
               className={`dex-tile ${state}`}
               style={{ "--h": b.hue ?? 230 } as CSSProperties}
-              onClick={() => setOpen(b)}
+              onClick={() => {
+                setOpen(b);
+                setView("3d");
+              }}
               aria-label={`${b.name}のカードを見る${wins ? "" : "（まだ倒していない）"}`}
             >
               <span className="dex-tile-art">
@@ -480,7 +488,19 @@ function DexTab({ progress }: { progress: Progress }) {
       {open && (
         <div className="modal-backdrop" onClick={() => setOpen(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            {open.card ? (
+            {open.model && (
+              <div className="dex-view-tabs" role="tablist">
+                <button role="tab" aria-selected={view === "3d"} onClick={() => setView("3d")}>
+                  🧊 3D
+                </button>
+                <button role="tab" aria-selected={view === "card"} onClick={() => setView("card")}>
+                  🃏 カード
+                </button>
+              </div>
+            )}
+            {open.model && view === "3d" ? (
+              <Teacher3D url={open.model} hue={open.hue} onAction={() => speak(open.voice)} />
+            ) : open.card ? (
               <button className="dex-card" onClick={() => speak(open.voice)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={open.card} alt={`${open.name}の図鑑カード`} />

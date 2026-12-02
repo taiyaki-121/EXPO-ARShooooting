@@ -57,6 +57,7 @@ export function rsbConfig(boss: BossDef, stats: Stats, nickname: string, progres
     foe: {
       n: boss.name,
       img: boss.image,
+      model: boss.model, // 3D model in battle when the teacher has one (else the photo)
       fl: boss.description,
       hp: boss.hp * 7,
       mp: 99,
