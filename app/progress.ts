@@ -164,7 +164,6 @@ export function computeStats(p: Progress): Stats {
   const gear = GEAR.find((g) => g.id === p.equippedGear);
   const tier = gear && p.gear[gear.id];
   if (gear && tier) addBoost(stats, gear.boost[tier]);
-  stats.dodgeCooldownMs = Math.max(1000, stats.dodgeCooldownMs);
   return stats;
 }
 

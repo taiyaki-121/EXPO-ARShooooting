@@ -263,20 +263,66 @@ input {
   opacity: 0.6;
 }
 
-/* Teacher 3D model (teacher-model.tsx): transparent canvas over the camera feed */
-.battle-model {
+/* 3D battle scene (battle-scene.tsx): transparent canvas between the HUD and the move hand */
+.battle-scene {
   position: absolute;
-  top: 16%;
-  bottom: 150px;
+  top: 110px;
+  bottom: 220px;
   left: 0;
   right: 0;
-  z-index: 2;
+  z-index: 1;
   pointer-events: none;
-  transition: opacity 0.2s;
 }
 
-.battle-model.dodging {
-  opacity: 0.6;
+/* Floating damage / heal numbers */
+.battle-popup {
+  position: absolute;
+  z-index: 2;
+  color: #fff;
+  font-size: 2rem;
+  font-weight: 900;
+  -webkit-text-stroke: 1.5px #2a0a3a;
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+  animation: battle-popup 0.9s ease-out 0.2s both;
+}
+
+.battle-popup.on-boss {
+  top: 12%;
+  left: 58%;
+}
+
+.battle-popup.on-player {
+  top: 42%;
+  left: 18%;
+}
+
+.battle-popup.crit {
+  color: #ffd34d;
+  font-size: 2.6rem;
+}
+
+.battle-popup.heal {
+  color: #3dff9a;
+}
+
+.battle-popup.miss {
+  color: #c9d1e8;
+  font-size: 1.5rem;
+}
+
+@keyframes battle-popup {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-36px) scale(1);
+  }
 }
 
 @keyframes float {
@@ -315,6 +361,110 @@ input {
   max-width: 180px;
   padding: 16px;
   font-size: 1.1rem;
+}
+
+/* Turn-based battle: turn info, message and the 5-move hand at the bottom (battle.tsx) */
+.battle-turn-panel {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px max(14px, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, rgba(10, 8, 34, 0.95) 70%, rgba(10, 8, 34, 0));
+}
+
+.battle-turn-info {
+  display: flex;
+  justify-content: space-between;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.battle-turn-panel .battle-message {
+  position: static;
+  min-height: 2.6em;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  background: rgba(10, 8, 34, 0.75);
+  font-size: 0.92rem;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.move-hand {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+/* 3 cards on the top row, 2 wider ones below */
+.move-card {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-height: 74px;
+  padding: 6px 4px;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.1s, opacity 0.2s;
+}
+
+.move-card:nth-child(n + 4) {
+  grid-column: span 3;
+}
+
+.move-card:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+/* While a turn plays out the hand is locked */
+.move-card:disabled {
+  opacity: 0.35;
+  filter: grayscale(0.6);
+  cursor: default;
+}
+
+.move-card strong {
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+
+.move-card small {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.6rem;
+  line-height: 1.2;
+}
+
+.move-emoji {
+  font-size: 1.3rem;
+  line-height: 1.1;
+}
+
+.move-attack {
+  background: linear-gradient(150deg, #ff6a3d, #d8265a);
+}
+
+.move-heal {
+  background: linear-gradient(150deg, #2fbf71, #128a6a);
+}
+
+.move-guard {
+  background: linear-gradient(150deg, #3d8bff, #2a4fd1);
+}
+
+.move-charge {
+  background: linear-gradient(150deg, #b05bff, #6a2fd8);
 }
 
 .result-overlay {
@@ -1685,7 +1835,9 @@ body {
 .toast {
   position: fixed;
   z-index: 1100;
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  /* Top of the screen, just under the home header (logo + マップ), so it never covers
+     the bottom dock's 装備 / 合言葉 / メニュー buttons */
+  top: calc(84px + env(safe-area-inset-top, 0px));
   left: 50%;
   display: flex;
   align-items: center;
@@ -3539,6 +3691,98 @@ body,
   color: var(--neon-ink);
 }
 
+/* Home board photo slots: teacher photo on their theme hue (--h), same look as the 図鑑 */
+:root .teacher-slot .teacher-slot-face.photo {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid color-mix(in srgb, #e9c46a 70%, transparent);
+  background:
+    radial-gradient(circle at 50% 38%, hsla(calc(var(--h) + 40), 100%, 82%, 0.95), transparent 55%),
+    conic-gradient(from 200deg at 50% 60%, hsl(var(--h), 85%, 55%), hsl(calc(var(--h) + 60), 85%, 60%),
+      hsl(calc(var(--h) + 140), 80%, 60%), hsl(calc(var(--h) - 60), 85%, 58%), hsl(var(--h), 85%, 55%));
+  box-shadow: 0 0 10px hsla(var(--h), 100%, 65%, 0.45);
+  transition: transform 0.15s;
+}
+
+:root .teacher-slot .teacher-slot-face.photo img {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 115%;
+  height: 100%;
+  transform: translateX(-50%);
+  object-fit: cover;
+  object-position: center 12%;
+}
+
+:root .teacher-slot:active .teacher-slot-face.photo {
+  transform: scale(0.94);
+}
+
+:root .teacher-slot.got .teacher-slot-face.photo {
+  border: 3px solid var(--neon-gold, #ffd34d);
+  box-shadow: 0 0 16px rgba(255, 211, 77, 0.75);
+}
+
+:root .teacher-slot.equipped .teacher-slot-face.photo {
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 0 3px rgba(25, 227, 240, 0.35), 0 0 22px rgba(25, 227, 240, 0.6);
+}
+
+:root .teacher-slot small {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.teacher-slot-stars {
+  color: #ffd34d;
+  font-size: 0.55rem;
+  letter-spacing: -1px;
+  line-height: 1;
+}
+
+.teacher-slot:not(.got) .teacher-slot-stars {
+  color: rgba(255, 255, 255, 0.3);
+}
+
+/* Beaten teachers get a green check badge on the photo */
+.teacher-slot-beaten {
+  position: absolute;
+  top: 34px;
+  right: 2px;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #22c55e;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 900;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+/* Names of the teachers still left, under 残り N 人 */
+.teacher-remaining-names {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: -4px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.teacher-remaining-names li {
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
 :root .teacher-remaining {
   color: var(--text-dim);
 }
@@ -4076,8 +4320,8 @@ body,
 .dex-card img {
   display: block;
   width: 100%;
-  max-width: 320px;
-  max-height: 60vh;
+  max-width: 400px;
+  max-height: 78vh;
   object-fit: contain;
   border-radius: 12px;
 }
@@ -4169,15 +4413,7 @@ body,
   font-weight: 900;
 }
 
-/* not beaten yet (met or not): the teacher is shown in grey on a muted tile */
-.dex-tile:not(.caught) .dex-tile-art {
-  filter: grayscale(1) brightness(0.7);
-}
-
-.dex-tile.unknown .dex-tile-art {
-  filter: grayscale(1) brightness(0.5);
-}
-
+/* Every teacher is shown in full color from the start; only the stars show progress */
 .dex-tile-stars {
   color: #ffd34d;
   font-size: 0.62rem;
@@ -4211,4 +4447,458 @@ body,
   .dex-card img {
     animation: none;
   }
+}
+
+/* ===== Stage raid: phone screen (raid-screen.tsx) ===== */
+.raid-screen {
+  position: relative;
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, #5b1d6e, #120d3a 70%);
+  color: #fff;
+}
+
+.raid-boss-bar {
+  position: relative;
+  z-index: 2;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 16px;
+  background: rgba(10, 8, 34, 0.75);
+}
+
+.raid-boss-head,
+.raid-turn-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.raid-boss-head strong {
+  font-size: 1.05rem;
+}
+
+.raid-boss-head span,
+.raid-turn-row span {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.raid-hp {
+  height: 14px;
+  margin: 6px 0;
+}
+
+.raid-turn-row strong {
+  color: #ffd34d;
+  font-size: 1.1rem;
+}
+
+.raid-turn-row strong.hurry,
+.stage-timer strong.hurry {
+  color: #ff4d6d;
+  animation: raid-pulse 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes raid-pulse {
+  to {
+    transform: scale(1.12);
+  }
+}
+
+.raid-tag,
+.stage-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: linear-gradient(120deg, #b05bff, #6a2fd8);
+  color: #fff !important;
+}
+
+.raid-boss-art {
+  display: grid;
+  flex: 1;
+  min-height: 180px;
+  place-items: center;
+}
+
+.raid-boss-art img {
+  max-width: 82%;
+  max-height: 34dvh;
+  object-fit: contain;
+  filter: drop-shadow(0 0 24px rgba(255, 77, 109, 0.6));
+  animation: float 2.4s ease-in-out infinite;
+}
+
+.raid-boss-art span {
+  font-size: 7rem;
+  animation: float 2.4s ease-in-out infinite;
+}
+
+.raid-result {
+  position: relative;
+  z-index: 2;
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255, 211, 77, 0.14);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.raid-result strong {
+  color: #ffd34d;
+  font-size: 1.1rem;
+}
+
+.raid-panel {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 -14px;
+  padding: 12px 14px max(14px, env(safe-area-inset-bottom));
+  background: rgba(10, 8, 34, 0.92);
+}
+
+.raid-me {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.raid-notice {
+  margin: 0;
+  color: #ffb3c1;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.raid-big-message {
+  display: flex;
+  min-height: 140px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.raid-big-message small {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.8rem;
+}
+
+.raid-finisher {
+  display: flex;
+  min-height: 140px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 3px solid #fff;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #ffb020, #ff3d6e, #b05bff);
+  color: #fff;
+  font: inherit;
+  font-size: 1.8rem;
+  font-weight: 900;
+  box-shadow: 0 0 30px rgba(255, 61, 110, 0.7);
+  animation: raid-pulse 0.6s ease-in-out infinite alternate;
+  cursor: pointer;
+}
+
+.raid-finisher small {
+  font-size: 0.8rem;
+}
+
+/* ===== Stage raid: projector page (/stage) ===== */
+.stage-screen {
+  display: grid;
+  min-height: 100dvh;
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 1fr auto;
+  gap: 24px;
+  padding: 24px;
+  background: radial-gradient(circle at 35% 40%, #5b1d6e, #0c0a2a 75%);
+  color: #fff;
+}
+
+.stage-boss,
+.stage-idle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.stage-idle {
+  grid-column: 1 / -1;
+}
+
+.stage-idle h1 {
+  font-size: clamp(3rem, 8vw, 7rem);
+}
+
+.stage-boss-art img {
+  max-height: 52vh;
+  filter: drop-shadow(0 0 40px rgba(255, 77, 109, 0.7));
+  animation: float 2.4s ease-in-out infinite;
+}
+
+.stage-boss-art span {
+  font-size: 16rem;
+}
+
+.stage-boss h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+}
+
+.stage-hp {
+  position: relative;
+  width: min(100%, 900px);
+  height: 44px;
+  overflow: hidden;
+  border: 3px solid rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.stage-hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff3d6e, #ffb020);
+  transition: width 0.8s ease-out;
+}
+
+.stage-hp span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.3rem;
+  font-weight: 900;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+.stage-banner {
+  margin: 0;
+  font-size: clamp(1.4rem, 3vw, 2.6rem);
+  font-weight: 900;
+}
+
+.stage-banner.win {
+  color: #ffd34d;
+}
+
+.stage-banner.finisher {
+  color: #ffb020;
+  animation: raid-pulse 0.5s ease-in-out infinite alternate;
+}
+
+.stage-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.stage-timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+  border-radius: 20px;
+  background: rgba(10, 8, 34, 0.7);
+}
+
+.stage-timer strong {
+  font-size: 6rem;
+  line-height: 1;
+  color: #ffd34d;
+}
+
+.stage-timer b {
+  color: #19e3f0;
+  font-size: 1.6rem;
+}
+
+.stage-tag {
+  margin: 0;
+  font-size: 1.2rem;
+  text-align: center;
+}
+
+.stage-result {
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: rgba(255, 211, 77, 0.12);
+  font-size: 1.1rem;
+}
+
+.stage-result h2 {
+  margin: 0 0 6px;
+  font-size: 1.2rem;
+}
+
+.stage-result p {
+  margin: 4px 0;
+}
+
+.stage-result strong {
+  color: #ffd34d;
+  font-size: 1.8rem;
+}
+
+.stage-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.05rem;
+}
+
+.stage-feed li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  animation: dex-card-in 0.3s ease-out;
+}
+
+.stage-feed em {
+  margin-left: auto;
+  color: #ffd34d;
+  font-style: normal;
+  font-weight: 900;
+}
+
+.stage-controls {
+  grid-column: 1 / -1;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(10, 8, 34, 0.8);
+  font-size: 0.9rem;
+}
+
+.stage-controls summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.stage-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.stage-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+
+.stage-controls input,
+.stage-controls select {
+  width: 120px;
+  padding: 8px;
+  border-radius: 8px;
+}
+
+.stage-hint {
+  margin: 8px 0 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 800px) {
+  .stage-screen {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Teacher battle = random-skill battle page in an iframe (battle.tsx, rsb.ts) */
+.rsb-screen {
+  background: #080a16;
+}
+
+.rsb-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #080a16;
+}
+
+.rsb-escape {
+  position: absolute;
+  z-index: 5;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  opacity: 0.8;
+}
+
+.rsb-screen .result-overlay {
+  z-index: 10;
+}
+
+/* Stage raid on the phone = random-skill battle in raid mode (raid-screen.tsx) */
+.rsb-raid {
+  padding: 0;
+}
+
+.rsb-raid-result,
+.rsb-raid-notice {
+  position: absolute;
+  z-index: 4;
+  left: 12px;
+  right: 12px;
+  pointer-events: none;
+}
+
+.rsb-raid-result {
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  background: rgba(30, 22, 6, 0.9);
+}
+
+.rsb-raid-notice {
+  bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(60, 10, 20, 0.9);
+}
+
+.rsb-raid-overlay {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(8, 6, 26, 0.75);
+}
+
+.rsb-raid-overlay .raid-finisher {
+  width: min(100%, 360px);
 }
