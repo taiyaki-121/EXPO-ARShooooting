@@ -1,37 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   BASE_STATS,
   BOSSES,
   BossDef,
   EQUIP_SLOTS,
+  GEAR,
   ITEMS,
-  MATERIALS,
-  MAX_TEACHER_LEVEL,
-  MaterialId,
+  MAX_SKILL_LEVEL,
   Progress,
   STAGE_EVENT_HOUR,
   STAGE_EVENT_MINUTE,
   STAT_LABELS,
   Stats,
-  TEACHERS,
   TITLES,
-  levelUpCost,
+  skillLevel,
+  titleName,
+  winsToNextLevel,
 } from "./game-data";
-import {
-  canLevelUp,
-  collectionRate,
-  finisherMultiplier,
-  levelUpTeacher,
-  toggleEquip,
-} from "./progress";
-import { RankEntry, getLeaderboard, playfabEnabled } from "./playfab";
+import { collectionRate, equipGear, finisherMultiplier, toggleEquip } from "./progress";
+import { playfabEnabled } from "./playfab";
+import { boostText } from "./starter-gear";
 
-type Tab = "status" | "dex" | "bag" | "titles" | "ranking";
+type MenuTab = "dex" | "bag" | "titles" | "ranking";
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: "status", label: "装備" },
+const MENU_TABS: { id: MenuTab; label: string }[] = [
   { id: "dex", label: "図鑑" },
   { id: "bag", label: "バッグ" },
   { id: "titles", label: "称号" },
@@ -42,22 +36,22 @@ const TUTORIAL_STEPS = [
   {
     emoji: "🔑",
     title: "合言葉を見つけよう",
-    body: "会場のあちこちに合言葉がかくれています。ホームの「合言葉」から入力すると、小ボスが現れたり先生が仲間になったりします。",
+    body: "会場のあちこちに先生がかくれています。そばの合言葉をホームの真ん中の「合言葉」から入力すると、先生とバトル！",
   },
   {
     emoji: "🗺️",
-    title: "マップで小ボスを探そう",
-    body: "「マップ」で小ボスのいる場所をチェック。近くで合言葉を見つけたら入力してバトル！攻撃ボタンで攻撃、回避ボタンで敵の攻撃をかわします。",
+    title: "マップで先生を探そう",
+    body: "「マップ」で先生のいる場所をチェック。攻撃ボタンで攻撃、回避ボタンで敵の攻撃をかわします。",
   },
   {
-    emoji: "🎒",
-    title: "集めて強くなろう",
-    body: "小ボスを倒すとゴールド・素材・アイテムが手に入ります。レアアイテムも落とすかも！図鑑や称号も集めましょう。",
+    emoji: "🎁",
+    title: "初クリアで装備ゲット",
+    body: "はじめて先生を倒すと、3つの中から好きな装備をひとつもらえます。どれを選んでも強いよ！",
   },
   {
-    emoji: "🧑‍🏫",
-    title: "先生を装備しよう",
-    body: `仲間になった先生は最大${EQUIP_SLOTS}人まで装備でき、ステータスが上がります。ゴールドと素材で先生を強化できます。`,
+    emoji: "✨",
+    title: "先生を倒してスキルゲット",
+    body: `先生は全部で${BOSSES.length}人。倒すとその先生のスキルが手に入り、何度も倒すとスキルレベルが上がります（最大Lv.${MAX_SKILL_LEVEL}）。スキルは「装備」から${EQUIP_SLOTS}つまでセットできます。`,
   },
   {
     emoji: "🎤",
@@ -76,10 +70,12 @@ type Props = {
 };
 
 export default function Home({ progress, stats, update, onMap, onScan, onSignOut }: Props) {
-  const [tab, setTab] = useState<Tab>("status");
+  const [sheet, setSheet] = useState<"equip" | "menu" | null>(null);
+  const [menuTab, setMenuTab] = useState<MenuTab>("dex");
   const [showTutorial, setShowTutorial] = useState(!progress.tutorialDone);
   const rate = collectionRate(progress);
   const activeTitle = TITLES.find((t) => t.id === progress.activeTitle);
+  const remaining = BOSSES.filter((t) => !progress.defeated[t.id]).length;
 
   function closeTutorial() {
     setShowTutorial(false);
@@ -87,36 +83,69 @@ export default function Home({ progress, stats, update, onMap, onScan, onSignOut
   }
 
   return (
-    <div className="home-screen">
-      <header className="map-header">
-        <div className="map-brand">
-          <span className="brand-mark" aria-hidden="true">✦</span>
-          <div>
-            <strong>AR BOSS SHOOTING</strong>
-            <span>個人チャレンジ</span>
-          </div>
+    <div className="home-screen home2">
+      <header className="home2-top">
+        <div className="home2-logo">
+          <span className="home2-logo-mark" aria-hidden="true">✦</span>
+          <strong>
+            AR <span>SHOOTING</span>
+          </strong>
         </div>
-        <div className="map-player">
-          <span className="player-avatar" aria-hidden="true">🧑</span>
-          <div className="player-details">
-            <strong>{progress.nickname}</strong>
-            <span className="player-title">{activeTitle?.name ?? "称号なし"}</span>
-          </div>
-        </div>
-        <button
-          className="btn exit-button"
-          onClick={() => setShowTutorial(true)}
-          aria-label="遊び方"
-        >
-          ？
+        <button className="round-btn" onClick={onMap}>
+          <span aria-hidden="true">🗺️</span>
+          <small>マップ</small>
         </button>
       </header>
 
-      <main className="home-main">
+      <main className="home2-main">
+        <div className="home2-player">
+          <span className="player-avatar" aria-hidden="true">🧑</span>
+          <div className="player-details">
+            <strong>{progress.nickname}</strong>
+            <span className="player-title">{activeTitle ? titleName(activeTitle, progress) : "称号なし"}</span>
+          </div>
+          <div className="home2-wallet">
+            <span>💰 {progress.gold.toLocaleString()}</span>
+            <span>★ {progress.score.toLocaleString()}</span>
+          </div>
+        </div>
+
         <Countdown />
 
-        <section className="home-card summary-card">
-          <div className="summary-rate">
+        <section className="teacher-board">
+          <h2>先生をたおそう</h2>
+          <div className="teacher-grid">
+            {BOSSES.map((t) => {
+              const level = skillLevel(progress.defeated[t.id] ?? 0);
+              const equipped = progress.equipped.includes(t.id);
+              return (
+                <button
+                  key={t.id}
+                  className={`teacher-slot ${level ? "got" : ""} ${equipped ? "equipped" : ""}`}
+                  onClick={() => setSheet("equip")}
+                  disabled={!level}
+                  aria-label={level ? `${t.name} スキルLv.${level}` : "まだ倒していない先生"}
+                >
+                  <span className="teacher-slot-face" aria-hidden="true">
+                    {level ? t.emoji : "？"}
+                  </span>
+                  <small>{level ? t.subject : "？？"}</small>
+                  {equipped && <em>装備中</em>}
+                </button>
+              );
+            })}
+          </div>
+          <p className="teacher-remaining">
+            {remaining > 0 ? (
+              <>
+                残り <strong>{remaining}</strong> 人
+              </>
+            ) : (
+              "全員そろった！🎉"
+            )}
+          </p>
+
+          <div className="home2-rate">
             <div className="summary-rate-heading">
               <span>収集度</span>
               <strong>{Math.round(rate * 100)}%</strong>
@@ -128,59 +157,86 @@ export default function Home({ progress, stats, update, onMap, onScan, onSignOut
               必殺技の倍率 <strong>×{finisherMultiplier(progress).toFixed(1)}</strong>
             </p>
           </div>
-          <div className="summary-stats">
-            <div>
-              <span className="stat-label">ゴールド</span>
-              <strong>💰 {progress.gold.toLocaleString()}</strong>
-            </div>
-            <div>
-              <span className="stat-label">スコア</span>
-              <strong>★ {progress.score.toLocaleString()}</strong>
-            </div>
-          </div>
         </section>
-
-        <div className="home-actions">
-          <button className="btn primary home-action" onClick={onMap}>
-            <span aria-hidden="true">🗺️</span>
-            マップ
-          </button>
-          <button className="btn primary home-action scan-action" onClick={onScan}>
-            <span aria-hidden="true">🔑</span>
-            合言葉
-          </button>
-        </div>
-
-        <nav
-          className="home-tabs"
-          role="tablist"
-          style={{ gridTemplateColumns: `repeat(${TABS.length}, 1fr)` }}
-        >
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={tab === t.id}
-              className={`home-tab ${tab === t.id ? "active" : ""}`}
-              onClick={() => setTab(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
-
-        <section className="home-card tab-panel" role="tabpanel">
-          {tab === "status" && <StatusTab progress={progress} stats={stats} update={update} />}
-          {tab === "dex" && <DexTab progress={progress} />}
-          {tab === "bag" && <BagTab progress={progress} />}
-          {tab === "titles" && <TitlesTab progress={progress} update={update} />}
-          {tab === "ranking" && <RankingTab />}
-        </section>
-
-        <button className="btn sign-out" onClick={onSignOut}>
-          データを消して最初から
-        </button>
       </main>
+
+      <nav className="home2-dock">
+        <button className="round-btn" onClick={() => setSheet("equip")}>
+          <span aria-hidden="true">🛡️</span>
+          <small>装備</small>
+        </button>
+        <button className="round-btn big" onClick={onScan}>
+          <span aria-hidden="true">🔑</span>
+          <small>合言葉</small>
+        </button>
+        <button className="round-btn" onClick={() => setSheet("menu")}>
+          <span aria-hidden="true">☰</span>
+          <small>メニュー</small>
+        </button>
+      </nav>
+
+      {sheet && (
+        <div className="modal-backdrop sheet-backdrop" onClick={() => setSheet(null)}>
+          <div
+            className="modal sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label={sheet === "equip" ? "装備" : "メニュー"}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sheet-head">
+              <h2>{sheet === "equip" ? "🛡️ 装備" : "☰ メニュー"}</h2>
+              <button className="btn small" onClick={() => setSheet(null)}>
+                閉じる
+              </button>
+            </div>
+
+            {sheet === "equip" ? (
+              <StatusTab progress={progress} stats={stats} update={update} />
+            ) : (
+              <>
+                <nav
+                  className="home-tabs"
+                  role="tablist"
+                  style={{ gridTemplateColumns: `repeat(${MENU_TABS.length}, 1fr)` }}
+                >
+                  {MENU_TABS.map((t) => (
+                    <button
+                      key={t.id}
+                      role="tab"
+                      aria-selected={menuTab === t.id}
+                      className={`home-tab ${menuTab === t.id ? "active" : ""}`}
+                      onClick={() => setMenuTab(t.id)}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </nav>
+                <div role="tabpanel">
+                  {menuTab === "dex" && <DexTab progress={progress} />}
+                  {menuTab === "bag" && <BagTab progress={progress} />}
+                  {menuTab === "titles" && <TitlesTab progress={progress} update={update} />}
+                  {menuTab === "ranking" && <RankingTab progress={progress} />}
+                </div>
+                <div className="sheet-footer">
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      setSheet(null);
+                      setShowTutorial(true);
+                    }}
+                  >
+                    ❓ 遊び方
+                  </button>
+                  <button className="btn sign-out" onClick={onSignOut}>
+                    データを消して最初から
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {showTutorial && <Tutorial onClose={closeTutorial} />}
     </div>
@@ -252,40 +308,82 @@ function StatusTab({
         ))}
       </dl>
 
+      <h3>装備品</h3>
+      <ul className="teacher-list">
+        {GEAR.map((g) => {
+          const tier = progress.gear[g.id];
+          if (!tier) {
+            return (
+              <li key={g.id} className="teacher locked">
+                <span className="teacher-emoji" aria-hidden="true">？</span>
+                <div>
+                  <strong>？？？</strong>
+                  <span>先生を倒すと手に入るかも</span>
+                </div>
+              </li>
+            );
+          }
+          const equipped = progress.equippedGear === g.id;
+          return (
+            <li key={g.id} className={`teacher ${equipped ? "equipped" : ""}`}>
+              <span className="teacher-emoji" aria-hidden="true">{g.emoji}</span>
+              <div>
+                <strong>
+                  {g.name} {tier === "lite" && <small>ライト版</small>}
+                </strong>
+                <span className="teacher-cost">{boostText(g.boost[tier])}</span>
+              </div>
+              <div className="teacher-buttons">
+                <button
+                  className={`btn small ${equipped ? "" : "primary"}`}
+                  onClick={() => update(equipGear(g.id))}
+                >
+                  {equipped ? "外す" : "装備"}
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
       <h3>
-        先生（装備 {progress.equipped.length}/{EQUIP_SLOTS}）
+        スキル（セット {progress.equipped.length}/{EQUIP_SLOTS}）
       </h3>
       <ul className="teacher-list">
-        {TEACHERS.map((t) => {
-          const level = progress.teachers[t.id];
+        {BOSSES.map((t) => {
+          const wins = progress.defeated[t.id] ?? 0;
+          const level = skillLevel(wins);
           if (!level) {
             return (
               <li key={t.id} className="teacher locked">
                 <span className="teacher-emoji" aria-hidden="true">？</span>
                 <div>
-                  <strong>？？？の先生</strong>
-                  <span>会場の合言葉で仲間にしよう</span>
+                  <strong>？？？</strong>
+                  <span>先生を倒すと手に入る</span>
                 </div>
               </li>
             );
           }
           const equipped = progress.equipped.includes(t.id);
-          const cost = levelUpCost(level);
-          const material = MATERIALS[t.material];
+          const toNext = winsToNextLevel(wins);
           return (
             <li key={t.id} className={`teacher ${equipped ? "equipped" : ""}`}>
               <span className="teacher-emoji" aria-hidden="true">{t.emoji}</span>
               <div>
                 <strong>
-                  {t.name} <small>Lv.{level}</small>
+                  {t.skill.name} <small>Lv.{level}{level >= MAX_SKILL_LEVEL ? " MAX" : ""}</small>
                 </strong>
-                <span>{t.description}</span>
-                {level < MAX_TEACHER_LEVEL && (
-                  <span className="teacher-cost">
-                    強化：💰{cost.gold} ・ {material.emoji}
-                    {material.name}×{cost.materials}
-                  </span>
-                )}
+                <span>
+                  {t.name}：{t.skill.description}
+                </span>
+                <span className="teacher-cost">
+                  {boostText(
+                    Object.fromEntries(
+                      Object.entries(t.skill.boostPerLevel).map(([k, v]) => [k, (v ?? 0) * level])
+                    )
+                  )}
+                  {toNext !== null && `（あと${toNext}回でLv.${level + 1}）`}
+                </span>
               </div>
               <div className="teacher-buttons">
                 <button
@@ -293,14 +391,7 @@ function StatusTab({
                   onClick={() => update(toggleEquip(t.id))}
                   disabled={!equipped && progress.equipped.length >= EQUIP_SLOTS}
                 >
-                  {equipped ? "外す" : "装備"}
-                </button>
-                <button
-                  className="btn small"
-                  onClick={() => update(levelUpTeacher(t.id))}
-                  disabled={!canLevelUp(progress, t.id)}
-                >
-                  {level >= MAX_TEACHER_LEVEL ? "MAX" : "強化"}
+                  {equipped ? "外す" : "セット"}
                 </button>
               </div>
             </li>
@@ -327,25 +418,39 @@ function DexTab({ progress }: { progress: Progress }) {
   return (
     <>
       <h3>
-        小ボス図鑑 {found}/{BOSSES.length}
+        先生図鑑 {found}/{BOSSES.length}
       </h3>
-      <div className="dex-grid">
+      {/* Tile grid: every teacher's photo is visible from the start, in grey until beaten.
+          Tap a defeated teacher to open their card. Stars = skill level. */}
+      <div className="dex-tiles">
         {BOSSES.map((b, i) => {
           const wins = progress.defeated[b.id] ?? 0;
           const seen = progress.seen.includes(b.id);
+          const level = skillLevel(wins);
+          const state = wins ? "caught" : seen ? "seen" : "unknown";
           return (
             <button
               key={b.id}
-              className={`dex-cell ${wins ? "caught" : seen ? "seen" : ""}`}
+              className={`dex-tile ${state}`}
+              style={{ "--h": b.hue ?? 230 } as CSSProperties}
               onClick={() => wins && setOpen(b)}
               disabled={!wins}
+              aria-label={wins ? `${b.name}のカードを見る` : seen ? "まだ倒していない先生" : "まだ会っていない先生"}
             >
-              <span className="dex-no">No.{String(i + 1).padStart(2, "0")}</span>
-              <span className="dex-emoji" aria-hidden="true">
-                {wins ? b.emoji : seen ? "❔" : "？"}
+              <span className="dex-tile-art">
+                <span className="dex-tile-no">{String(i + 1).padStart(3, "0")}</span>
+                {b.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={b.image} alt="" draggable={false} />
+                ) : (
+                  <span className="dex-tile-glyph" aria-hidden="true">
+                    {state === "unknown" ? "？" : b.emoji}
+                  </span>
+                )}
               </span>
-              <span className="dex-name">{seen ? b.name : "？？？"}</span>
-              {wins > 0 && <span className="dex-wins">撃破 {wins}</span>}
+              <span className="dex-tile-stars" aria-hidden="true">
+                {Array.from({ length: MAX_SKILL_LEVEL }, (_, k) => (k < level ? "★" : "☆")).join("")}
+              </span>
             </button>
           );
         })}
@@ -354,27 +459,36 @@ function DexTab({ progress }: { progress: Progress }) {
       {open && (
         <div className="modal-backdrop" onClick={() => setOpen(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <button className="dex-portrait" onClick={() => speak(open.voice)}>
-              <span aria-hidden="true">{open.emoji}</span>
-              <small>タッチでボイス 🔊</small>
-            </button>
-            <h3>{open.name}</h3>
+            {open.card ? (
+              <button className="dex-card" onClick={() => speak(open.voice)}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={open.card} alt={`${open.name}の図鑑カード`} />
+                <small>タッチでボイス 🔊</small>
+              </button>
+            ) : (
+              <button className="dex-portrait" onClick={() => speak(open.voice)}>
+                <span aria-hidden="true">{open.emoji}</span>
+                <small>タッチでボイス 🔊</small>
+              </button>
+            )}
+            {/* The card already shows the name and 生態メモ */}
+            {!open.card && <h3>{open.name}</h3>}
             <p className="dex-voice">「{open.voice}」</p>
-            <p>{open.description}</p>
+            {!open.card && <p>{open.description}</p>}
             <dl className="stat-list">
               <div>
                 <dt>HP</dt>
                 <dd>{open.hp}</dd>
               </div>
               <div>
-                <dt>落とす素材</dt>
-                <dd>
-                  {MATERIALS[open.material].emoji} {MATERIALS[open.material].name}
-                </dd>
-              </div>
-              <div>
                 <dt>撃破数</dt>
                 <dd>{progress.defeated[open.id]}</dd>
+              </div>
+              <div>
+                <dt>スキル</dt>
+                <dd>
+                  {open.skill.name} Lv.{skillLevel(progress.defeated[open.id] ?? 0)}
+                </dd>
               </div>
             </dl>
             <button className="btn primary" onClick={() => setOpen(null)}>
@@ -390,17 +504,6 @@ function DexTab({ progress }: { progress: Progress }) {
 function BagTab({ progress }: { progress: Progress }) {
   return (
     <>
-      <h3>素材</h3>
-      <ul className="bag-list">
-        {(Object.keys(MATERIALS) as MaterialId[]).map((id) => (
-          <li key={id}>
-            <span aria-hidden="true">{MATERIALS[id].emoji}</span>
-            <span>{MATERIALS[id].name}</span>
-            <strong>×{progress.materials[id] ?? 0}</strong>
-          </li>
-        ))}
-      </ul>
-
       <h3>
         アイテム {ITEMS.filter((i) => progress.items[i.id]).length}/{ITEMS.length}
       </h3>
@@ -424,38 +527,23 @@ function BagTab({ progress }: { progress: Progress }) {
   );
 }
 
-function RankingTab() {
-  const [entries, setEntries] = useState<RankEntry[] | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    getLeaderboard()
-      .then(setEntries)
-      .catch(() => setFailed(true));
-  }, []);
-
+// The ranking stays secret until staff switch to the results phase (ResultsScreen in
+// final-stage.tsx). This tab never fetches the leaderboard; it only shows your own score.
+function RankingTab({ progress }: { progress: Progress }) {
   return (
     <>
       <h3>スコアランキング</h3>
-      {failed ? (
-        <p className="error">ランキングを読み込めませんでした。</p>
-      ) : !entries ? (
-        <p>読み込み中...</p>
-      ) : entries.length === 0 ? (
-        <p>まだ記録がありません。</p>
-      ) : (
-        <ol className="title-list">
-          {entries.map((e) => (
-            <li key={e.position} className={e.me ? "active" : ""}>
-              <strong>{e.position}位</strong>
-              <div>
-                <strong>{e.name}</strong>
-              </div>
-              <strong>★ {e.score.toLocaleString()}</strong>
-            </li>
-          ))}
-        </ol>
-      )}
+      <div className="ranking-locked">
+        <span className="ranking-locked-icon" aria-hidden="true">
+          🔒
+        </span>
+        <strong>ランキングは最後の結果発表で公開！</strong>
+        <p>だれが1位になるかは、ステージイベントのあとまでヒミツです。</p>
+        <div className="ranking-locked-score">
+          <span>あなたのスコア</span>
+          <strong>★ {progress.score.toLocaleString()} pt</strong>
+        </div>
+      </div>
     </>
   );
 }
@@ -464,7 +552,7 @@ function TitlesTab({ progress, update }: { progress: Progress; update: Props["up
   return (
     <>
       <h3>
-        称号 {progress.titles.length}/{TITLES.length}
+        称号 {TITLES.filter((t) => progress.titles.includes(t.id)).length}/{TITLES.length}
       </h3>
       <ul className="title-list">
         {TITLES.map((t) => {
@@ -473,7 +561,7 @@ function TitlesTab({ progress, update }: { progress: Progress; update: Props["up
           return (
             <li key={t.id} className={owned ? (active ? "active" : "") : "locked"}>
               <div>
-                <strong>{owned ? t.name : "？？？"}</strong>
+                <strong>{owned ? titleName(t, progress) : "？？？"}</strong>
                 <span>{t.description}</span>
               </div>
               {owned && (

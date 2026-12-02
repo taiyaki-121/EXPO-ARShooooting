@@ -263,6 +263,22 @@ input {
   opacity: 0.6;
 }
 
+/* Teacher 3D model (teacher-model.tsx): transparent canvas over the camera feed */
+.battle-model {
+  position: absolute;
+  top: 16%;
+  bottom: 150px;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.battle-model.dodging {
+  opacity: 0.6;
+}
+
 @keyframes float {
   0%,
   100% {
@@ -2202,4 +2218,1997 @@ body,
   margin: 0;
   color: #ff8fa3;
   font-weight: 700;
+}
+
+/* ===== Home (sketch layout): logo + map, teacher grid, bottom dock ===== */
+.home2 {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+}
+
+.home2-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 8px;
+}
+
+.home2-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 22px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 24px rgba(10, 6, 50, 0.35);
+}
+
+.home2-logo strong {
+  color: #fff;
+  font-size: 1.35rem;
+  font-weight: 950;
+  letter-spacing: 0.06em;
+}
+
+.home2-logo strong span {
+  background: linear-gradient(90deg, #ffe066, #ff8a3d, #ff4d6d);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.home2-logo-mark {
+  color: #ffe066;
+  font-size: 1.3rem;
+  text-shadow: 0 0 10px rgba(255, 224, 102, 0.9);
+  animation: brand-spin 6s linear infinite;
+}
+
+.home2-top .round-btn {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: 14px;
+}
+
+/* Round buttons (map, dock) */
+.round-btn {
+  display: flex;
+  width: 66px;
+  height: 66px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 0;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  background: linear-gradient(135deg, #5b3df5, #19c3d6);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(10, 6, 50, 0.4);
+  transition: transform 150ms ease;
+}
+
+.round-btn:active {
+  transform: scale(0.93);
+}
+
+.round-btn span {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.round-btn small {
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+
+.round-btn.big {
+  width: 112px;
+  height: 112px;
+  margin-top: -34px;
+  border-width: 4px;
+  background: linear-gradient(135deg, #ffb020, #ff6a3d 50%, #ff3d6e);
+  animation: cta-glow 1.8s ease-in-out infinite;
+}
+
+.round-btn.big span {
+  font-size: 2.6rem;
+}
+
+.round-btn.big small {
+  font-size: 0.9rem;
+}
+
+.home2-main {
+  display: flex;
+  width: min(100%, 560px);
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 auto;
+  padding: 8px 16px calc(130px + env(safe-area-inset-bottom, 0px));
+}
+
+.home2-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.home2-player .player-details > strong {
+  color: #fff;
+}
+
+.home2-player .player-title {
+  color: #ffe066;
+}
+
+.home2-wallet {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  margin-left: auto;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+/* Teacher grid: 5 × 2 */
+.teacher-board {
+  padding: 16px 14px;
+  border-top: 4px solid #ff6a3d;
+  border-radius: 22px;
+  background: #fff;
+  color: #1c2945;
+  box-shadow: 0 14px 34px rgba(10, 6, 50, 0.35);
+}
+
+.teacher-board h2 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.teacher-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px 8px;
+}
+
+.teacher-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #8792a5;
+  cursor: pointer;
+}
+
+.teacher-slot:disabled {
+  cursor: default;
+}
+
+.teacher-slot-face {
+  display: grid;
+  width: 100%;
+  max-width: 62px;
+  aspect-ratio: 3 / 4;
+  place-items: center;
+  border: 2px dashed #cfd6e4;
+  border-radius: 50%;
+  background: #f1f3f9;
+  color: #b3bccb;
+  font-size: 1.4rem;
+  font-weight: 900;
+}
+
+.teacher-slot.got .teacher-slot-face {
+  border: 3px solid #ffb020;
+  background: linear-gradient(160deg, #fff7d6, #ffe0b8);
+  font-size: 1.8rem;
+  box-shadow: 0 4px 12px rgba(255, 138, 61, 0.35);
+}
+
+.teacher-slot.equipped .teacher-slot-face {
+  border-color: #5b3df5;
+  box-shadow: 0 0 0 3px rgba(91, 61, 245, 0.3), 0 4px 12px rgba(91, 61, 245, 0.35);
+}
+
+.teacher-slot small {
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.teacher-slot.got small {
+  color: #26334e;
+}
+
+.teacher-slot em {
+  position: absolute;
+  top: -6px;
+  right: -2px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #5b3df5;
+  color: #fff;
+  font-size: 0.55rem;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.teacher-remaining {
+  margin: 12px 0 0;
+  color: #6d7890;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.teacher-remaining strong {
+  color: #ff3d6e;
+  font-size: 1.5rem;
+}
+
+.home2-rate {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #eef1f7;
+}
+
+.home2-rate p {
+  margin: 8px 0 0;
+  color: #6d7890;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.home2-rate p strong {
+  color: #ff3d6e;
+}
+
+/* Bottom dock: 装備 / 合言葉 / メニュー */
+.home2-dock {
+  position: fixed;
+  z-index: 900;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  padding: 0 24px calc(14px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(transparent, rgba(18, 13, 58, 0.9) 45%);
+}
+
+.home2-dock .round-btn:not(.big) {
+  margin-bottom: 4px;
+}
+
+/* Bottom sheet for 装備 / メニュー */
+.sheet-backdrop {
+  place-items: end center;
+  padding: 0;
+}
+
+.modal.sheet {
+  width: min(100%, 560px);
+  max-height: 85dvh;
+  padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  border-radius: 24px 24px 0 0;
+  text-align: left;
+  animation: sheet-up 200ms ease-out;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheet-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.sheet .home-tabs {
+  background: #eef1f7;
+}
+
+.sheet .home-tab {
+  color: #6d7890;
+}
+
+.sheet .home-tab.active {
+  color: #3a2bb0;
+}
+
+.sheet h3 {
+  margin: 14px 0 10px;
+  font-size: 0.95rem;
+}
+
+.sheet-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.sheet-footer .btn:not(.sign-out) {
+  background: #eef1f7;
+  color: #3a2bb0;
+}
+
+.sheet .sign-out {
+  color: #98a1b1;
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(40px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@media (max-width: 380px) {
+  .round-btn.big {
+    width: 96px;
+    height: 96px;
+  }
+
+  .teacher-grid {
+    gap: 8px 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .round-btn.big,
+  .home2-logo-mark,
+  .modal.sheet {
+    animation: none;
+  }
+}
+
+/* ===== Staff admin panel (/admin) ===== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.admin-page {
+  --admin-cyan: #19e3f0;
+  --admin-pink: #ff3d8b;
+  --admin-gold: #ffd34d;
+  --admin-ink: #0b0824;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 10% -10%, rgba(255, 61, 139, 0.45), transparent 50%),
+    radial-gradient(ellipse at 100% 110%, rgba(25, 227, 240, 0.35), transparent 50%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 28px),
+    linear-gradient(160deg, #1a0f4d 0%, #2d1a8a 55%, #12286e 100%);
+}
+
+.admin-shell {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Header */
+.admin-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 61, 139, 0.18);
+  border: 1px solid rgba(255, 61, 139, 0.6);
+  color: #ffb3d1;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.admin-header h1 {
+  margin: 8px 0 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.75);
+  line-height: 1.2;
+}
+
+.admin-header h1 span {
+  display: block;
+  font-size: 1.9rem;
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 18px rgba(25, 227, 240, 0.65), 0 0 2px rgba(255, 255, 255, 0.9);
+}
+
+.admin-logout {
+  flex-shrink: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-logout:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* Live status */
+.admin-live {
+  --accent: var(--admin-cyan);
+  position: relative;
+  overflow: hidden;
+  padding: 18px;
+  border-radius: 22px;
+  background: rgba(11, 8, 36, 0.72);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+    0 0 32px color-mix(in srgb, var(--accent) 35%, transparent),
+    0 18px 40px rgba(5, 3, 20, 0.45);
+  backdrop-filter: blur(10px);
+  transition: border-color 400ms ease, box-shadow 400ms ease;
+}
+
+.admin-live.phase-final { --accent: var(--admin-pink); }
+.admin-live.phase-ended { --accent: var(--admin-gold); }
+
+.admin-live::before {
+  content: "";
+  position: absolute;
+  inset: -40% -20% auto auto;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 40%, transparent), transparent 70%);
+  pointer-events: none;
+}
+
+.admin-live-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff4d5e;
+  box-shadow: 0 0 0 0 rgba(255, 77, 94, 0.7);
+  animation: live-pulse 1.6s ease-out infinite;
+}
+
+.admin-live-phase {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0 18px;
+}
+
+.admin-live-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  font-size: 2.2rem;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  animation: admin-float 2.6s ease-in-out infinite;
+}
+
+.admin-live-phase strong {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: var(--accent);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.admin-live-phase div > span {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* Step tracker */
+.admin-steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-steps::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 16.6%;
+  right: 16.6%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.admin-steps li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.admin-step-dot {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #1c1550;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+
+.admin-steps li.done {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.admin-steps li.done .admin-step-dot {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: transparent;
+  color: var(--admin-ink);
+}
+
+.admin-steps li.current {
+  color: #fff;
+}
+
+.admin-steps li.current .admin-step-dot {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--admin-ink);
+  box-shadow: 0 0 16px var(--accent);
+}
+
+/* Phase switch cards */
+.admin-phases {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-phases h2 {
+  margin: 4px 2px 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.admin-phase-card {
+  --accent: var(--admin-cyan);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(120deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.admin-phase-card.phase-final { --accent: var(--admin-pink); }
+.admin-phase-card.phase-ended { --accent: var(--admin-gold); }
+
+.admin-phase-card:not(:disabled):hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.admin-phase-card:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.admin-phase-card:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.admin-phase-card:disabled {
+  cursor: default;
+}
+
+.admin-phase-card.current {
+  border-color: var(--accent);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 22%, transparent), rgba(255, 255, 255, 0.03));
+}
+
+.admin-phase-card:disabled:not(.current) {
+  opacity: 0.55;
+}
+
+.admin-phase-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  font-size: 1.6rem;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.admin-phase-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-phase-text small {
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+}
+
+.admin-phase-text strong {
+  font-size: 1.02rem;
+  font-weight: 900;
+}
+
+.admin-phase-text span {
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.admin-phase-action {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 900;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.admin-phase-card.current .admin-phase-action {
+  background: var(--accent);
+  color: var(--admin-ink);
+}
+
+/* Login */
+.admin-login {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 22px;
+  background: rgba(11, 8, 36, 0.72);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 40px rgba(5, 3, 20, 0.45);
+  backdrop-filter: blur(10px);
+}
+
+.admin-login-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-lock {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  font-size: 1.4rem;
+  background: rgba(255, 211, 77, 0.15);
+  border: 1px solid rgba(255, 211, 77, 0.5);
+}
+
+.admin-login-head strong {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.admin-login-head div > span {
+  display: block;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.admin-key-field {
+  position: relative;
+  display: flex;
+  flex-direction: row; /* the global label rule stacks children in a column */
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 14px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.admin-key-field:focus-within {
+  border-color: var(--admin-cyan);
+  box-shadow: 0 0 0 4px rgba(25, 227, 240, 0.2);
+}
+
+.admin-key-field input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  text-align: left;
+  outline: none;
+  background: transparent;
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.admin-key-field input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.admin-key-toggle {
+  padding: 8px 12px;
+  border: none;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.admin-login-btn {
+  min-height: 52px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #ffb020 0%, #ff6a3d 50%, #ff3d8b 100%);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 8px 22px rgba(255, 61, 139, 0.45);
+  cursor: pointer;
+  transition: transform 150ms ease, opacity 150ms ease;
+}
+
+.admin-login-btn:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+.admin-login-btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.admin-login-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Messages */
+.admin-message {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  animation: admin-pop 220ms ease-out;
+}
+
+.admin-message.success {
+  background: rgba(46, 213, 115, 0.16);
+  border: 1px solid rgba(46, 213, 115, 0.55);
+  color: #b8ffd4;
+}
+
+.admin-message.error {
+  background: rgba(255, 77, 94, 0.16);
+  border: 1px solid rgba(255, 77, 94, 0.6);
+  color: #ffc2c8;
+}
+
+@keyframes live-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 77, 94, 0.7); }
+  70% { box-shadow: 0 0 0 9px rgba(255, 77, 94, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 77, 94, 0); }
+}
+
+@keyframes admin-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes admin-pop {
+  from { transform: translateY(6px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot,
+  .admin-live-icon,
+  .admin-message {
+    animation: none;
+  }
+}
+
+/* Staff admin: player list */
+.admin-players {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 22px;
+  background: rgba(11, 8, 36, 0.72);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 40px rgba(5, 3, 20, 0.45);
+  backdrop-filter: blur(10px);
+}
+
+.admin-players-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admin-players-head h2 {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.admin-refresh {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(25, 227, 240, 0.5);
+  background: rgba(25, 227, 240, 0.12);
+  color: #b9f7fb;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.admin-refresh:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.admin-stats div {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  min-width: 0;
+}
+
+.admin-stats span {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.admin-stats strong {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-stats small {
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.admin-search {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-size: 0.95rem;
+  outline: none;
+}
+
+.admin-search:focus {
+  border-color: var(--admin-cyan);
+  box-shadow: 0 0 0 4px rgba(25, 227, 240, 0.18);
+}
+
+.admin-search::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.admin-player-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 420px;
+  margin: 0;
+  padding: 0 2px 0 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.admin-player-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.admin-player-rank {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+
+.admin-player-list li.top-1 .admin-player-rank { background: #ffd34d; color: #3b2a00; box-shadow: 0 0 12px rgba(255, 211, 77, 0.6); }
+.admin-player-list li.top-2 .admin-player-rank { background: #d9e2f2; color: #1f2a40; }
+.admin-player-list li.top-3 .admin-player-rank { background: #ef9a5a; color: #3a1a00; }
+
+.admin-player-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-player-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 800;
+}
+
+.admin-player-name small {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.admin-player-score {
+  flex-shrink: 0;
+  font-weight: 900;
+  color: #ffe066;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-player-score small {
+  margin-left: 2px;
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.admin-players-empty {
+  margin: 8px 0;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.9rem;
+}
+
+.admin-players-foot {
+  margin: 0;
+  text-align: right;
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.admin-message code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 0.85em;
+}
+
+/* Final boss stage background (drop the art at public/stage/boss-stage.jpg) */
+.center-screen.boss-stage {
+  background:
+    linear-gradient(180deg, rgba(10, 4, 30, 0.25) 0%, rgba(10, 4, 30, 0.75) 100%),
+    url("/stage/boss-stage.jpg") center / cover no-repeat,
+    radial-gradient(ellipse at 50% 0%, rgba(255, 61, 139, 0.45), transparent 55%),
+    linear-gradient(160deg, #2a0d4d 0%, #4a1272 50%, #1b1a6e 100%);
+  background-attachment: fixed;
+}
+
+/* Home → 順位 tab: ranking stays hidden until the results phase */
+.ranking-locked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 22px 16px 16px;
+  border-radius: 18px;
+  text-align: center;
+  background: linear-gradient(160deg, #f4f1ff 0%, #eef6ff 100%);
+  border: 1.5px dashed #b9b0f5;
+}
+
+.ranking-locked-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  font-size: 1.7rem;
+  background: linear-gradient(135deg, #5b3df5, #19c3d6);
+  box-shadow: 0 8px 20px rgba(91, 61, 245, 0.35);
+}
+
+.ranking-locked > strong {
+  color: #3a2bb0;
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.ranking-locked p {
+  margin: 0;
+  color: #6d7890;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.ranking-locked-score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid #e6eaf1;
+}
+
+.ranking-locked-score span {
+  color: #6d7890;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.ranking-locked-score strong {
+  color: #ff6a3d;
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+
+/* =====================================================================
+   Neon player theme — matches the staff panel (/admin).
+   Appended last and prefixed with :root so it overrides the bright UI above.
+   ===================================================================== */
+:root {
+  --neon-cyan: #19e3f0;
+  --neon-pink: #ff3d8b;
+  --neon-gold: #ffd34d;
+  --neon-ink: #0b0824;
+  --glass: rgba(11, 8, 36, 0.72);
+  --glass-soft: rgba(255, 255, 255, 0.06);
+  --glass-line: rgba(255, 255, 255, 0.14);
+  --text-dim: rgba(255, 255, 255, 0.68);
+  --neon-bg:
+    radial-gradient(ellipse at 10% -10%, rgba(255, 61, 139, 0.45), transparent 50%),
+    radial-gradient(ellipse at 100% 110%, rgba(25, 227, 240, 0.35), transparent 50%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 28px),
+    linear-gradient(160deg, #1a0f4d 0%, #2d1a8a 55%, #12286e 100%);
+}
+
+:root body {
+  background: #1a0f4d;
+  color: #fff;
+}
+
+/* Page backgrounds */
+:root .home2,
+:root .entry-page,
+:root .center-screen:not(.boss-stage),
+:root .map-screen {
+  background: var(--neon-bg);
+  background-attachment: scroll;
+  color: #fff;
+}
+
+/* Shared glass panel look */
+:root .home2-player,
+:root .teacher-board,
+:root .entry-card,
+:root .card,
+:root .map-header,
+:root .map-footer {
+  background: var(--glass);
+  border: 1.5px solid var(--glass-line);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04) inset, 0 18px 40px rgba(5, 3, 20, 0.45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #fff;
+}
+
+/* ---------- Inputs (entry, 合言葉) ---------- */
+:root .entry-card input,
+:root .codeword-card input,
+:root .card input {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  color: #fff;
+  box-shadow: none;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+:root .entry-card input::placeholder,
+:root .codeword-card input::placeholder,
+:root .card input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+:root .entry-card input:focus,
+:root .codeword-card input:focus,
+:root .card input:focus {
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 0 4px rgba(25, 227, 240, 0.2);
+}
+
+/* ---------- Entry ---------- */
+:root .entry-card {
+  border-radius: 24px;
+  border-color: color-mix(in srgb, var(--neon-cyan) 55%, transparent);
+  box-shadow: 0 0 32px rgba(25, 227, 240, 0.25), 0 18px 40px rgba(5, 3, 20, 0.45);
+}
+
+:root .entry-card h1,
+:root .entry-card h2,
+:root .entry-card-heading strong,
+:root .entry-card-heading h2,
+:root .entry-card label,
+:root .entry-card label span {
+  color: #fff;
+}
+
+:root .entry-card-heading p,
+:root .entry-card-heading span,
+:root .field-hint {
+  color: var(--text-dim);
+}
+
+:root .section-number {
+  background: linear-gradient(135deg, var(--neon-pink), #7b3df5);
+  box-shadow: 0 0 16px rgba(255, 61, 139, 0.5);
+  color: #fff;
+}
+
+/* ---------- Home ---------- */
+:root .home2-logo {
+  background: var(--glass);
+  border: 1.5px solid color-mix(in srgb, var(--neon-cyan) 55%, transparent);
+  box-shadow: 0 0 22px rgba(25, 227, 240, 0.3);
+}
+
+:root .home2-logo strong {
+  color: #fff;
+  text-shadow: 0 0 14px rgba(25, 227, 240, 0.6);
+}
+
+:root .home2-player .player-details strong {
+  color: #fff;
+}
+
+:root .home2-player .player-title {
+  color: var(--neon-gold);
+}
+
+:root .home2-wallet span {
+  color: #fff;
+}
+
+:root .countdown {
+  background: var(--glass);
+  border: 1.5px solid color-mix(in srgb, var(--neon-pink) 60%, transparent);
+  box-shadow: 0 0 26px rgba(255, 61, 139, 0.3);
+}
+
+:root .teacher-board {
+  border-radius: 24px;
+  border-top: 1.5px solid color-mix(in srgb, var(--neon-cyan) 60%, transparent);
+}
+
+:root .teacher-board h2 {
+  color: #fff;
+  text-shadow: 0 0 14px rgba(25, 227, 240, 0.55);
+}
+
+:root .teacher-slot .teacher-slot-face {
+  background: rgba(255, 255, 255, 0.04);
+  border: 2px dashed rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.35);
+}
+
+:root .teacher-slot small {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+:root .teacher-slot.got .teacher-slot-face {
+  background: radial-gradient(circle at 50% 35%, #fff5dc, #ffd9a0);
+  border: 2px solid color-mix(in srgb, var(--neon-gold) 80%, transparent);
+  box-shadow: 0 0 14px rgba(255, 211, 77, 0.45);
+}
+
+:root .teacher-slot.got small {
+  color: #fff;
+}
+
+:root .teacher-slot.equipped .teacher-slot-face {
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 0 3px rgba(25, 227, 240, 0.35), 0 0 22px rgba(25, 227, 240, 0.6);
+}
+
+:root .teacher-slot em {
+  background: var(--neon-cyan);
+  color: var(--neon-ink);
+}
+
+:root .teacher-remaining {
+  color: var(--text-dim);
+}
+
+:root .teacher-remaining strong {
+  color: var(--neon-pink);
+  text-shadow: 0 0 12px rgba(255, 61, 139, 0.6);
+}
+
+:root .home2-rate {
+  border-top-color: var(--glass-line);
+}
+
+:root .home2-rate span,
+:root .home2-rate p {
+  color: var(--text-dim);
+}
+
+:root .home2-rate .summary-rate-heading strong {
+  background: linear-gradient(120deg, var(--neon-cyan), var(--neon-pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:root .home2-rate p strong {
+  color: var(--neon-pink);
+}
+
+:root .progress-bar {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+:root .progress-fill {
+  background: linear-gradient(90deg, var(--neon-cyan), #7b3df5, var(--neon-pink));
+  box-shadow: 0 0 12px rgba(25, 227, 240, 0.5);
+}
+
+:root .home2-dock {
+  background: linear-gradient(180deg, transparent, rgba(11, 8, 36, 0.85) 45%);
+}
+
+:root .round-btn {
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 18px rgba(25, 227, 240, 0.45);
+}
+
+:root .round-btn.big {
+  box-shadow: 0 0 28px rgba(255, 61, 139, 0.65);
+}
+
+/* ---------- Bottom sheets (装備 / メニュー) and modals ---------- */
+:root .modal-backdrop {
+  background: rgba(5, 3, 20, 0.6);
+}
+
+:root .modal,
+:root .modal.sheet {
+  background: linear-gradient(180deg, #1d1257 0%, #120b38 100%);
+  border: 1.5px solid var(--glass-line);
+  border-top: 2px solid color-mix(in srgb, var(--neon-cyan) 70%, transparent);
+  box-shadow: 0 -10px 40px rgba(25, 227, 240, 0.18);
+  color: #fff;
+}
+
+:root .modal h2,
+:root .modal h3,
+:root .modal strong {
+  color: #fff;
+}
+
+:root .modal p,
+:root .modal span,
+:root .modal small {
+  color: var(--text-dim);
+}
+
+:root .sheet-head .btn.small,
+:root .modal .btn.small:not(.primary) {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+:root .home-tabs {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--glass-line);
+}
+
+:root .home-tab {
+  color: rgba(255, 255, 255, 0.65);
+  background: transparent;
+}
+
+:root .home-tab.active {
+  background: linear-gradient(120deg, rgba(25, 227, 240, 0.28), rgba(123, 61, 245, 0.35));
+  color: #fff;
+  box-shadow: 0 0 0 1px rgba(25, 227, 240, 0.6) inset, 0 0 14px rgba(25, 227, 240, 0.35);
+}
+
+/* Cards and rows inside sheets */
+:root .dex-cell,
+:root .bag-list li,
+:root .title-list li,
+:root .teacher-list li,
+:root .teacher,
+:root .stat-list li {
+  background: var(--glass-soft);
+  border: 1px solid var(--glass-line);
+  color: #fff;
+}
+
+:root .dex-cell:not(.locked) {
+  border-color: color-mix(in srgb, var(--neon-gold) 70%, transparent);
+  box-shadow: 0 0 14px rgba(255, 211, 77, 0.25);
+}
+
+:root .dex-cell.locked,
+:root .bag-list li.locked,
+:root .title-list li.locked,
+:root .teacher.locked {
+  background: rgba(255, 255, 255, 0.025);
+  border-style: dashed;
+  opacity: 0.75;
+}
+
+:root .dex-no,
+:root .dex-wins,
+:root .dex-voice {
+  color: var(--neon-cyan);
+}
+
+:root .dex-name {
+  color: #fff;
+}
+
+:root .title-list li.active,
+:root .teacher.equipped {
+  border-color: var(--neon-cyan);
+  background: rgba(25, 227, 240, 0.12);
+  box-shadow: 0 0 14px rgba(25, 227, 240, 0.3);
+}
+
+:root .title-list span,
+:root .teacher small {
+  color: var(--text-dim);
+}
+
+:root .teacher .teacher-cost {
+  color: var(--neon-gold);
+}
+
+:root .sheet-footer .btn:not(.sign-out) {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--glass-line);
+  color: #fff;
+}
+
+:root .sheet .sign-out {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+:root .ranking-locked {
+  background: linear-gradient(160deg, rgba(123, 61, 245, 0.2), rgba(25, 227, 240, 0.12));
+  border: 1.5px dashed rgba(25, 227, 240, 0.5);
+}
+
+:root .ranking-locked > strong {
+  color: #fff;
+  text-shadow: 0 0 12px rgba(25, 227, 240, 0.6);
+}
+
+:root .ranking-locked-score {
+  background: rgba(0, 0, 0, 0.3);
+  border-color: var(--glass-line);
+}
+
+:root .ranking-locked-score strong {
+  color: var(--neon-gold);
+}
+
+/* ---------- 合言葉 ---------- */
+:root .codeword-card {
+  border-color: color-mix(in srgb, var(--neon-gold) 55%, transparent);
+  box-shadow: 0 0 32px rgba(255, 211, 77, 0.22), 0 18px 40px rgba(5, 3, 20, 0.45);
+}
+
+:root .codeword-card input {
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+:root .card .btn:not(.primary) {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--glass-line);
+  color: #fff;
+}
+
+/* ---------- Map ---------- */
+:root .map-header,
+:root .map-footer {
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+}
+
+:root .map-header {
+  border-top: none;
+  border-bottom-color: color-mix(in srgb, var(--neon-cyan) 50%, transparent);
+}
+
+:root .map-footer {
+  border-bottom: none;
+  border-top-color: color-mix(in srgb, var(--neon-cyan) 50%, transparent);
+}
+
+:root .map-brand strong,
+:root .map-player strong,
+:root .map-stat strong {
+  color: #fff;
+}
+
+:root .map-brand span,
+:root .map-stat .stat-label,
+:root .gps-status {
+  color: var(--text-dim);
+}
+
+:root .map-hint {
+  background: var(--glass);
+  border: 1px solid color-mix(in srgb, var(--neon-cyan) 55%, transparent);
+  color: #fff;
+}
+
+:root .exit-button {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--glass-line);
+  color: #fff;
+}
+
+/* ---------- Battle ---------- */
+:root .battle-screen {
+  background: var(--neon-bg);
+}
+
+:root .battle-score,
+:root .hp-block {
+  background: rgba(11, 8, 36, 0.66);
+  border: 1.5px solid var(--glass-line);
+  box-shadow: 0 10px 26px rgba(5, 3, 20, 0.4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff;
+}
+
+:root .battle-score span,
+:root .hp-label span {
+  color: var(--text-dim);
+}
+
+:root .battle-score strong {
+  color: var(--neon-gold);
+  text-shadow: 0 0 12px rgba(255, 211, 77, 0.5);
+}
+
+:root .hp-label strong {
+  color: #fff;
+}
+
+:root .hp-bar {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+:root .hp-fill.monster {
+  background: linear-gradient(90deg, var(--neon-pink), #ff6a3d);
+  box-shadow: 0 0 10px rgba(255, 61, 139, 0.7);
+}
+
+:root .hp-fill.player {
+  background: linear-gradient(90deg, #2ee6a0, var(--neon-cyan));
+  box-shadow: 0 0 10px rgba(25, 227, 240, 0.7);
+}
+
+:root .hp-badge {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* The camera notice used to sit on top of the HP cards; keep it above the message instead */
+:root .camera-error {
+  top: auto;
+  bottom: 150px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-line);
+  background: rgba(11, 8, 36, 0.75);
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+:root .result-overlay {
+  background: rgba(11, 8, 36, 0.82);
+}
+
+:root .result-score {
+  background: var(--glass-soft);
+  border: 1px solid var(--glass-line);
+}
+
+:root .drop-list li {
+  background: var(--glass-soft);
+  border: 1px solid var(--glass-line);
+  color: #fff;
+}
+
+/* ---------- Toast ---------- */
+:root .toast {
+  background: var(--glass);
+  border: 1.5px solid color-mix(in srgb, var(--neon-cyan) 60%, transparent);
+  box-shadow: 0 0 24px rgba(25, 227, 240, 0.35);
+  color: #fff;
+  backdrop-filter: blur(10px);
+}
+
+/* Neon theme fixes: keep emoji fully opaque (dim text colours fade colour emoji on Windows) */
+:root .dex-emoji,
+:root .teacher-emoji,
+:root .tutorial-emoji,
+:root .codeword-emoji,
+:root .dex-portrait > span,
+:root .bag-list li > span:first-child,
+:root .drop-list li > span:first-child,
+:root .teacher-slot.got .teacher-slot-face,
+:root .hp-badge,
+:root .player-avatar,
+:root .round-btn > span {
+  color: #fff;
+}
+
+/* 図鑑 cells: unknown = dashed, seen = cyan, defeated = gold */
+:root .dex-cell,
+:root .dex-cell:not(.locked) {
+  border: 1.5px dashed rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.025);
+  box-shadow: none;
+}
+
+:root .dex-cell .dex-no,
+:root .dex-cell .dex-name {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+:root .dex-cell.seen {
+  border: 1.5px solid color-mix(in srgb, var(--neon-cyan) 55%, transparent);
+  background: var(--glass-soft);
+}
+
+:root .dex-cell.caught {
+  border: 1.5px solid color-mix(in srgb, var(--neon-gold) 75%, transparent);
+  background: linear-gradient(160deg, rgba(255, 211, 77, 0.14), rgba(255, 255, 255, 0.04));
+  box-shadow: 0 0 16px rgba(255, 211, 77, 0.28);
+}
+
+:root .dex-cell.seen .dex-name,
+:root .dex-cell.caught .dex-name {
+  color: #fff;
+}
+
+:root .dex-cell.caught .dex-no,
+:root .dex-cell.caught .dex-wins {
+  color: var(--neon-gold);
+}
+
+:root .dex-portrait {
+  background: radial-gradient(circle at 50% 40%, rgba(123, 61, 245, 0.55), rgba(11, 8, 36, 0.6));
+  border: 1.5px solid color-mix(in srgb, var(--neon-cyan) 55%, transparent);
+  box-shadow: 0 0 24px rgba(25, 227, 240, 0.3);
+}
+
+/* Stat rows (装備 sheet and boss detail use <dl><div>) */
+:root .modal .stat-list > div {
+  background: var(--glass-soft);
+  border: 1px solid var(--glass-line);
+  color: #fff;
+}
+
+:root .modal .stat-list dt {
+  color: var(--text-dim);
+}
+
+:root .modal .stat-list dd {
+  color: #fff;
+}
+
+:root .modal .stat-list > div.boosted {
+  border-color: color-mix(in srgb, var(--neon-cyan) 60%, transparent);
+}
+
+:root .modal .stat-list > div.boosted dd {
+  color: var(--neon-cyan);
+  text-shadow: 0 0 10px rgba(25, 227, 240, 0.6);
+}
+
+/* Plain buttons inside dark modals (tutorial 戻る / スキップ) */
+:root .modal .btn:not(.primary):not(.small):not(.sign-out) {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--glass-line);
+  color: #fff;
+}
+
+:root .tutorial-dots span {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+:root .tutorial-dots span.active {
+  background: var(--neon-cyan);
+  box-shadow: 0 0 10px var(--neon-cyan);
+}
+
+/* Bag rows by rarity */
+:root .bag-list li.rarity-R {
+  border-color: color-mix(in srgb, var(--neon-cyan) 55%, transparent);
+}
+
+:root .bag-list li.rarity-SR {
+  border-color: color-mix(in srgb, var(--neon-gold) 75%, transparent);
+  box-shadow: 0 0 14px rgba(255, 211, 77, 0.28);
+}
+
+:root .bag-list li strong {
+  color: var(--neon-gold);
+}
+
+/* Neon theme, round 2 */
+:root .teacher-emoji {
+  width: 48px;
+  height: 48px;
+  background: radial-gradient(circle at 50% 35%, #fff5dc, #ffd9a0);
+  border: 1.5px solid color-mix(in srgb, var(--neon-gold) 70%, transparent);
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+:root .teacher.locked .teacher-emoji {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1.5px dashed rgba(255, 255, 255, 0.25);
+  color: rgba(255, 255, 255, 0.5);
+}
+
+:root .teacher strong {
+  color: #fff;
+}
+
+:root .teacher strong small {
+  color: var(--neon-cyan);
+}
+
+/* Bag: readable names, bigger icons, badges that fit the dark theme */
+:root .bag-list li > span:first-child {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+:root .bag-list li > span:nth-child(2) {
+  color: #fff;
+  font-weight: 700;
+}
+
+:root .bag-list small {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+:root .rarity-badge {
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+:root .rarity-R .rarity-badge {
+  background: rgba(25, 227, 240, 0.2);
+  color: var(--neon-cyan);
+}
+
+:root .rarity-SR .rarity-badge {
+  background: linear-gradient(90deg, #ffd66b, #ff9fb2);
+  color: #4a2500;
+}
+
+/* Map header */
+:root .brand-mark {
+  background: linear-gradient(135deg, var(--neon-pink), #7b3df5);
+  color: #fff;
+  box-shadow: 0 0 14px rgba(255, 61, 139, 0.5);
+}
+
+:root .exit-button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+:root .map-wrap {
+  background: transparent;
+}
+
+/* Teacher art (BossDef.image / BossDef.card) */
+.battle-sprite {
+  height: clamp(220px, 46vh, 380px);
+  width: auto;
+  pointer-events: none;
+}
+
+.dex-thumb {
+  display: block;
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  object-position: center 15%;
+  border-radius: 50%;
+}
+
+.dex-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.dex-card img {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  max-height: 60vh;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+.dex-card small {
+  color: var(--neon-cyan, #4a70f5);
+  font-weight: 700;
+}
+
+/* 図鑑 tiles (home.tsx DexTab). --h = teacher hue from BossDef.hue */
+.dex-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.dex-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dex-tile:disabled {
+  cursor: default;
+}
+
+.dex-tile-art {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 2px solid #e9c46a;
+  background:
+    radial-gradient(circle at 50% 38%, hsla(calc(var(--h) + 40), 100%, 82%, 0.95), transparent 55%),
+    conic-gradient(from 200deg at 50% 60%, hsl(var(--h), 85%, 55%), hsl(calc(var(--h) + 60), 85%, 60%),
+      hsl(calc(var(--h) + 140), 80%, 60%), hsl(calc(var(--h) - 60), 85%, 58%), hsl(var(--h), 85%, 55%));
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4) inset, 0 3px 8px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s;
+}
+
+.dex-tile.caught:active .dex-tile-art {
+  transform: scale(0.94);
+}
+
+.dex-tile.caught .dex-tile-art {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4) inset, 0 0 10px hsla(var(--h), 100%, 65%, 0.7);
+}
+
+.dex-tile-art img {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 108%;
+  height: 108%;
+  transform: translateX(-50%);
+  object-fit: cover;
+  object-position: center 10%;
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.8));
+}
+
+.dex-tile-no {
+  position: absolute;
+  z-index: 1;
+  top: 3px;
+  left: 4px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: rgba(10, 8, 30, 0.6);
+  color: #ffeab0;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.dex-tile-glyph {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 1.8rem;
+  font-weight: 900;
+}
+
+/* not beaten yet (met or not): the teacher is shown in grey on a muted tile */
+.dex-tile:not(.caught) .dex-tile-art {
+  filter: grayscale(1) brightness(0.7);
+}
+
+.dex-tile.unknown .dex-tile-art {
+  filter: grayscale(1) brightness(0.5);
+}
+
+.dex-tile-stars {
+  color: #ffd34d;
+  font-size: 0.62rem;
+  letter-spacing: 1px;
+  text-align: center;
+  text-shadow: 0 0 4px rgba(255, 200, 60, 0.6);
+}
+
+.dex-tile:not(.caught) .dex-tile-stars {
+  color: rgba(255, 255, 255, 0.3);
+  text-shadow: none;
+}
+
+/* the card pops in when a tile is tapped */
+.dex-card img {
+  animation: dex-card-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes dex-card-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotateY(80deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dex-card img {
+    animation: none;
+  }
 }
