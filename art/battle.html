@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>せんせいバトル - サンプル</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #05060f; display: flex; justify-content: center; padding: 20px 0;
+         font-family: "Hiragino Maru Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif; color: #fff; }
+  .screen { position: relative; width: 640px; height: 480px; overflow: hidden; border: 3px solid #d9b45a; border-radius: 10px;
+            background: linear-gradient(#03061c 0%, #0f1d55 50%, #2c3480 80%, #6d5aa0 100%); }
+  .stars i { position: absolute; background: #fff; border-radius: 50%; animation: tw 3s infinite; }
+  @keyframes tw { 50% { opacity: .2; } }
+  .mountains { position: absolute; left: 0; right: 0; bottom: 130px; height: 90px; }
+  .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 132px; background: #090b24; }
+  .enemy { position: absolute; left: 50%; bottom: 140px; height: 250px; transform: translateX(-50%);
+           filter: drop-shadow(0 0 12px rgba(160,180,255,.5)); animation: float 2.4s ease-in-out infinite; }
+  .enemy.hit { animation: hit .4s; }
+  @keyframes float { 50% { transform: translate(-50%, -6px); } }
+  @keyframes hit { 0%,100% { transform: translateX(-50%); filter: none; } 25% { transform: translateX(-46%); filter: brightness(3); } 75% { transform: translateX(-54%); } }
+  .hp { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); width: 260px; text-align: center;
+        background: rgba(5,8,30,.8); border: 2px solid #d9b45a; border-radius: 8px; padding: 6px 10px; font-weight: 800; }
+  .hp .bar { height: 8px; background: #333; border-radius: 4px; margin-top: 4px; overflow: hidden; }
+  .hp .bar div { height: 100%; width: 100%; background: linear-gradient(90deg, #5fe08a, #c8f56a); transition: width .4s; }
+  .msg { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 108px; background: rgba(0,0,0,.88);
+         border: 3px solid #fff; border-radius: 8px; padding: 12px 16px; font-size: 17px; line-height: 1.6; font-weight: 700; }
+  .cmds { position: absolute; right: 22px; bottom: 22px; display: flex; gap: 8px; }
+  .cmds button { font: inherit; font-size: 14px; font-weight: 800; color: #fff; background: #1a1f4a; border: 2px solid #d9b45a;
+                 border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+  .cmds button:hover { background: #2c3480; }
+  .zukan { position: absolute; inset: 0; background: rgba(0,0,0,.85); display: none; align-items: center; justify-content: center; z-index: 10; }
+  .zukan.show { display: flex; }
+  .zukan img { max-height: 460px; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="stars" id="stars"></div>
+  <svg class="mountains" viewBox="0 0 640 90" preserveAspectRatio="none">
+    <path d="M0 50 L80 24 L150 46 L230 14 L310 44 L380 22 L460 48 L540 18 L640 42 L640 90 L0 90Z" fill="#1b1d4a"/>
+  </svg>
+  <div class="ground"></div>
+  <div class="hp">狩野先生<div class="bar"><div id="hpbar"></div></div></div>
+  <img class="enemy" id="enemy" src="狩野先生_sprite.png" alt="狩野先生">
+  <div class="msg" id="msg">狩野先生が あらわれた！</div>
+  <div class="cmds">
+    <button onclick="attack()">たたかう</button>
+    <button onclick="zukan(true)">ずかん</button>
+  </div>
+  <div class="zukan" id="zukan" onclick="zukan(false)"><img src="狩野先生_ずかん.png" alt="狩野先生のずかん"></div>
+</div>
+<script>
+  const box = document.getElementById('stars');
+  for (let i = 0; i < 80; i++) { const s = document.createElement('i'); const z = Math.random()*1.8+.6;
+    Object.assign(s.style, { width: z+'px', height: z+'px', left: Math.random()*100+'%', top: Math.random()*55+'%', animationDelay: Math.random()*3+'s' });
+    box.appendChild(s); }
+  let hp = 100;
+  const lines = ['狩野先生は ねむそうにしている…', '狩野先生は 星空の話を はじめた！', '狩野先生は あと12時間 ねむりたいようだ。'];
+  function attack() {
+    const e = document.getElementById('enemy'), m = document.getElementById('msg');
+    e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit');
+    hp = Math.max(0, hp - 20); document.getElementById('hpbar').style.width = hp + '%';
+    m.textContent = hp === 0 ? '狩野先生は ねむってしまった！ 星空の写真を てにいれた！' : lines[Math.floor(Math.random()*lines.length)];
+    if (hp === 0) { e.style.opacity = .35; }
+  }
+  function zukan(on) { document.getElementById('zukan').classList.toggle('show', on); }
+</script>
+</body>
+</html>

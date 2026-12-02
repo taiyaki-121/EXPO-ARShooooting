@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ランダム技バトル</title>
+<base target="_self">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 懐かしいコマンドRPGの、夜の戦闘画面
+   IDEA: スマホ縦1画面に収まる 携帯ゲーム機の画面
+   PICTURE: 夜の草原に立つ魔物たち（SVGスプライト）
+   COLOUR and TYPE: 濃紺の空・深緑の地面・白枠の黒窓／カードは種類ごとの色。DotGothic16
+   LAYOUT: 戦闘画面＋メッセージ → パーティ2人 → 手札3列×2（すべて1画面） */
+:root{color-scheme:dark;--bg:#080a16;--ink:#fff;--gold:#ffd84a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "DotGothic16","Hiragino Kaku Gothic ProN",sans-serif;overflow-x:clip;position:relative;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+.game{max-width:520px;margin:0 auto;padding:8px 10px 24px;display:flex;flex-direction:column;gap:6px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:18px;line-height:1.1;margin:0;white-space:nowrap}
+.info{display:flex;gap:8px;align-items:center;font-size:13px;color:#cfd4ff;white-space:nowrap}
+.btn{background:#000;border:2px solid #fff;border-radius:6px;padding:4px 12px;min-height:40px}
+.btn.s{min-height:34px;padding:2px 10px;font-size:14px}
+.btn:hover:not(:disabled){background:#1d2140}
+.btn:disabled{opacity:.35;cursor:default}
+.btn[hidden]{display:none}
+.btn:focus-visible,.card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.field{position:relative}
+.stage{--sh:326px;position:relative;height:var(--sh);transition:height .45s ease;border-radius:10px 10px 0 0;overflow:hidden;border:3px solid #fff;border-bottom:0;
+  background:radial-gradient(circle at 82% 18%,#fff8 0 2.5%,transparent 3%),linear-gradient(var(--sky1),var(--sky2) 56%,var(--gr1) 56%,var(--gr2))}
+.stage::before{content:"";position:absolute;inset:0;background:radial-gradient(1px 1px at 12% 30%,#fff 50%,transparent),radial-gradient(1px 1px at 30% 12%,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 55% 28%,#fff 50%,transparent),radial-gradient(1px 1px at 68% 14%,#fff 50%,transparent),radial-gradient(1px 1px at 92% 40%,#fff 50%,transparent);opacity:.8}
+.hud{position:absolute;top:4px;left:8px;right:6px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:3;font-size:13px;color:#dfe3ff;text-shadow:0 1px 2px #000}
+.hud .hl{display:flex;flex-direction:column;line-height:1.35}
+.hbs{display:flex;gap:6px}
+.hb2{background:#000a;min-height:32px;font-size:13px;pointer-events:auto}
+.enemies{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;gap:10px;padding:0 6px 6px}
+.en{position:relative;display:flex;flex-direction:column;align-items:center;transition:opacity .5s,transform .5s;padding:2px 4px;border-radius:8px;cursor:pointer}
+.en .spr svg{display:block;height:100%;width:auto;filter:drop-shadow(0 5px 3px #0007)}
+.en .enm{font-size:14px;line-height:1.3;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap;transition:color .3s}
+.en .sts{min-height:0}
+.en.dead{opacity:0;transform:scale(.6) translateY(16px);pointer-events:none}
+.cur{position:absolute;top:-4px;color:var(--gold);font-size:18px;display:none;animation:bob .7s infinite alternate;z-index:2}
+.pick .cur{display:block}
+.en.pick{background:#ffffff1a}
+.pw.pick{cursor:pointer;border-color:var(--gold)}
+@keyframes bob{to{transform:translateY(5px)}}
+.win{background:#000;border:3px solid #fff;border-radius:8px;box-shadow:inset 0 0 0 2px #000,0 0 0 2px #000;padding:6px 10px}
+.msg{border-radius:0 0 10px 10px;height:36px;padding:0 10px;overflow:hidden;display:flex;align-items:center;font-size:14px}
+.msg div{width:100%}
+.msg div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.einfo{position:absolute;inset:0;z-index:6;overflow-y:auto;border-radius:10px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 12px;align-content:start}
+.einfo[hidden]{display:none}
+.einfo .ei-spr svg{width:100%;height:auto}
+.einfo h3{font-size:17px;font-weight:400;margin:0 0 2px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.einfo .ei-fl{font-size:13px;color:#cfd4ff;margin:0 0 4px}
+.einfo dl{display:grid;grid-template-columns:5.4em minmax(0,1fr);gap:2px 8px;margin:0 0 6px;font-size:14px}
+.einfo dt{color:#cfd4ff}.einfo dd{margin:0}
+.einfo ul{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:14px}
+.einfo li{border-top:1px solid #2a2e50;padding-top:3px}
+.einfo li b{font-weight:400;margin-right:6px}
+.einfo li small{color:#c9cde8;font-size:13px}
+.party{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.pw{position:relative;font-size:13px;padding:5px 8px;transition:border-color .2s}
+.pw .pn{display:flex;justify-content:space-between;align-items:baseline;gap:4px;font-size:15px;border-bottom:2px solid #fff;margin-bottom:3px;white-space:nowrap}
+.pw .pn small{font-size:13px;color:#cfd4ff}
+.pw .hm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pw .hm b{font-weight:400;font-size:14px}
+.gb{height:4px;background:#333;border-radius:3px;overflow:hidden;margin:1px 0 3px}
+.gb i{display:block;height:100%;transition:width .3s}
+.hpb i{background:#58e06a}.mpb i{background:#5aa8ff}
+.pw .sv{display:flex;flex-wrap:wrap;gap:0 8px;color:#cfd4ff;font-variant-numeric:tabular-nums}
+.pw .sv .up{color:#7fc4ff}.pw .sv .dn{color:#ff8a8a}
+.pw.dead{color:#ff5050}.pw.dead .pn{border-color:#ff5050}
+.pw.turn{border-color:var(--gold);box-shadow:0 0 0 2px #000,0 0 10px #ffd84a88}
+.pw .cur{top:auto;bottom:100%;left:50%;transform:translateX(-50%)}
+.pw.turn .cur{display:block}
+.pw .ch{color:var(--gold);min-height:1.45em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sts{display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
+.pw .sts{justify-content:flex-start;margin-top:2px}
+.pw .sts:empty{display:none}
+.sts b{font-weight:400;font-size:13px;padding:0 4px;border-radius:3px;background:#333;line-height:1.4}
+.sts .up{background:#1f5a8a}.sts .dn{background:#7a2a2a}.sts .slp{background:#4a3a8a}.sts .poi{background:#5a2a7a}.sts .ok{background:#2a6a3a}
+.elc{display:inline-block;font-size:13px;line-height:1.35;padding:0 5px;border-radius:4px;color:#000;margin-right:4px}
+.bottom{min-height:130px;display:flex;flex-direction:column;gap:6px;transition:min-height .45s ease}
+.fight .stage{height:calc(var(--sh) + 130px)}
+.fight .bottom{min-height:0}
+.enemies{transition:transform .45s ease;transform-origin:50% 100%}
+.fight .enemies[data-n="1"],.fight .enemies[data-n="2"]{transform:scale(1.25)}
+html,body{overflow-anchor:none}
+.handwrap[hidden]{display:none}
+.handhead{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;font-size:15px}
+.handhead .hint{font-size:13px;color:var(--gold)}
+.card{touch-action:pan-x;user-select:none;-webkit-user-select:none;scroll-snap-align:start}
+.htabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:6px}
+.htab{background:#12152a;border:2px solid #4a4f78;border-radius:8px;min-height:34px;font-size:14px;padding:0 2px;white-space:nowrap}
+.htab span{font-size:13px;margin-left:4px;background:#0007;border-radius:8px;padding:0 6px}
+.htab:disabled{opacity:.3;cursor:default}
+.lk{display:inline-block;font-size:13px;line-height:1.35;padding:0 4px;border-radius:4px;margin-right:4px;border:1px solid var(--gold);color:var(--gold)}
+.cbt{font-style:normal;background:var(--gold);color:#000;border-radius:3px;padding:0 4px}
+.card.combo{border-color:var(--gold)}
+.htab span.nw{background:var(--gold);color:#000}
+.card.fresh{box-shadow:0 0 0 2px var(--gold),0 0 4px #ffd84a88}
+.card.fresh.sel{box-shadow:0 0 0 3px #fff,0 0 12px #ffd84a}
+.htab.on[data-h=phys]{background:#d9483a;border-color:#d9483a}
+.htab.on[data-h=mag]{background:#3b74db;border-color:#3b74db}
+.htab.on[data-h=heal]{background:#2b9a52;border-color:#2b9a52}
+.htab.on[data-h=guard]{background:#5b6178;border-color:#5b6178}
+.card.lift{opacity:.3}
+.freetab{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;background:#000;border:3px solid #fff;border-radius:10px;padding:8px;box-shadow:0 0 0 2px #000}
+.freetab[hidden]{display:none}
+.ftabs{display:flex;gap:6px;align-items:flex-end;margin-bottom:6px}
+.tab{background:#12152a;border:2px solid #4a4f78;border-radius:8px;padding:2px 14px;min-height:36px;font-size:15px}
+.tab.on[data-tab=sup]{background:#c98a12;border-color:#c98a12}
+.tab.on[data-tab=hex]{background:#8e45c8;border-color:#8e45c8}
+#fclose{margin-left:auto}
+.flist{flex:1;overflow-y:auto;display:grid;gap:6px;align-content:start;padding-right:2px}
+.fi{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#12152a;border:2px solid var(--c);border-radius:8px;padding:5px 8px}
+.fi b{font-weight:400;font-size:15px}
+.fi .fmp{font-size:13px;color:#cfd4ff;margin-left:6px}
+.fi small{display:block;font-size:13px;color:#c9cde8;line-height:1.35}
+.fb{display:flex;flex-direction:column;gap:4px;flex:none}
+.fi.cdn{opacity:.6;border-style:dashed}
+.fnote{margin:0;font-size:13px;color:var(--gold);padding:2px 2px 0}
+.tab.done{opacity:.75}
+.cdb{display:block;min-width:4.6em;text-align:center;font-size:13px;line-height:1.3;color:#ffb0b0;border:2px solid #6a3040;border-radius:6px;padding:3px 6px;background:#2a1018}
+.pw.turn{cursor:pointer}
+.card.ghost{position:fixed;z-index:50;pointer-events:none;margin:0;box-shadow:0 12px 26px #000c,0 0 0 3px var(--gold);transition:none}
+.stage.drop{border-color:var(--gold)}
+.stage.over{box-shadow:inset 0 0 0 4px #ffd84a,inset 0 0 40px #ffd84a66}
+.pw.drop{border-color:var(--gold);border-style:dashed}
+.pw.over{background:#2a2410;border-style:solid}
+.hand{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 12px) / 3);gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;min-height:84px;scrollbar-width:thin;padding:5px 4px;margin:-5px -4px 0;scroll-padding:0 4px}
+.card{position:relative;text-align:left;display:flex;flex-direction:column;padding:2px 6px 6px;min-height:84px;border-radius:9px;
+  background:linear-gradient(180deg,var(--c) 0 21px,#12152a 21px);border:2px solid var(--c);transition:transform .12s,box-shadow .12s}
+.card:hover:not(.off){transform:translateY(-2px)}
+.card.sel{box-shadow:0 0 0 3px var(--gold);transform:translateY(-3px)}
+.card.off{filter:grayscale(.9) brightness(.55);cursor:not-allowed}
+.card{-webkit-touch-callout:none}
+.card.press{transform:scale(.96);box-shadow:0 0 0 3px #fff8}
+.einfo.skinfo{grid-template-columns:104px minmax(0,1fr)}
+.einfo.skinfo .card{pointer-events:none;width:100%;filter:none}
+.einfo.skinfo dl{grid-template-columns:6.6em minmax(0,1fr)}
+.card .ct{font-size:13px;color:#fff;text-shadow:0 1px 0 #0006;line-height:17px}
+.card .mp{position:absolute;right:5px;top:2px;font-size:13px;line-height:17px}
+.card b{font-weight:400;font-size:15px;line-height:1.2;margin-top:5px;overflow-wrap:anywhere}
+.card .tg{font-size:13px;color:var(--gold);margin-top:auto;padding-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.order{position:absolute;top:42px;left:8px;right:8px;z-index:3;display:flex;flex-wrap:wrap;gap:4px;font-size:13px;align-content:flex-start}
+.order:empty{display:none}
+.order span{padding:1px 7px;border-radius:4px;background:#1a1e38;border:1px solid #3a3f6a}
+.order span.lbl{display:none}
+.order span{background:#1a1e38e0}
+.order span.e{background:#3a1820;border-color:#6a3040}
+.order span.now{background:var(--gold);color:#000;border-color:var(--gold)}
+.order span.done{opacity:.4}
+.ctrl{display:flex;flex-direction:column;gap:8px;padding-top:6px}
+.ctrl:empty{display:none}
+.list{margin-top:10px}
+.list summary{cursor:pointer;padding:6px 0;font-size:15px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid #2a2e50;padding:4px 6px;text-align:left;vertical-align:top}
+td.n{text-align:right;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+#fx{position:absolute;top:0;left:0;width:0;height:0;pointer-events:none}
+.pop{position:absolute;transform:translate(-50%,0);font-size:24px;color:#fff;text-shadow:0 0 3px #000,0 2px 0 #000;animation:rise .95s ease-out forwards;white-space:nowrap;z-index:5}
+.pop.heal{color:#7dff9a}.pop.combo{color:var(--gold);font-size:22px;margin-top:-34px}.pop.poi{color:#e08aff}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,8px) scale(.7)}20%{opacity:1;transform:translate(-50%,0) scale(1.15)}100%{opacity:0;transform:translate(-50%,-30px)}}
+.en.hit .spr{animation:blink .4s steps(2) 2}
+.pw.hit{animation:shake .35s}
+@keyframes blink{50%{opacity:0}}
+@keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+@media(min-height:780px) and (min-width:420px){.stage{--sh:400px}.card{min-height:92px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="game">
+  <div class="field">
+    <div class="stage" id="stage"><div class="hud"><div class="hl"><span id="loc"></span></div><span class="hbs"><button class="btn s hb2" id="ff" type="button">⏩×1</button><button class="btn s hb2" id="reset">リセット</button></span></div><div class="order" id="order"></div><div class="enemies" id="enemies"></div></div>
+    <div class="win msg" id="msg"></div>
+    <div class="win einfo" id="einfo" hidden></div>
+    <section class="freetab" id="freeTab" hidden>
+      <div class="ftabs" id="ftabs"><button class="tab" data-tab="sup">ほじょ</button><button class="tab" data-tab="hex">じゃま</button><button class="btn s" id="fclose">とじる</button></div>
+      <div class="flist" id="flist"></div>
+    </section>
+  </div>
+  <div class="bottom">
+    <section class="handwrap" id="handwrap" hidden>
+      <div class="htabs" id="htabs"><button class="htab" data-h="phys">ぶつり</button><button class="htab" data-h="mag">じゅもん</button><button class="htab" data-h="heal">かいふく</button><button class="htab" data-h="guard">ぼうぎょ</button></div>
+      <div class="hand" id="hand"></div>
+    </section>
+    <div class="ctrl" id="ctrl"></div>
+  </div>
+  <div class="party" id="party"></div>
+  <details class="list"><summary>れんけい一覧を見る</summary><div class="scroll" id="comboList"></div></details>
+  <details class="list"><summary><span id="slTitle">技リスト</span>を見る</summary><div class="scroll" id="skillList"></div></details>
+</div>
+<div id="fx"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const R=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const M=[.5,.75,1,1.25,1.5];
+let speed=1;
+/* リセット時は 進行中の処理を 止める */
+let epoch=0;const ABORT={abort:true};
+const wait=ms=>{const e=epoch;return new Promise((res,rej)=>setTimeout(()=>e===epoch?res():rej(ABORT),ms/speed))};
+window.addEventListener('unhandledrejection',e=>{if(e.reason===ABORT)e.preventDefault()});
+const CAT={phys:['ぶつり','#d9483a'],mag:['じゅもん','#3b74db'],heal:['かいふく','#2b9a52'],sup:['ほじょ','#c98a12'],hex:['じゃま','#8e45c8']};
+const TL={e1:'敵1体',eall:'敵全体',erand:'敵ランダム',a1:'味方1人',aall:'味方全員',self:'自分',dead:'倒れた味方'};
+const SN={atk:'こうげき力',def:'しゅび力',spd:'すばやさ'};
+const EL={fire:['火','#ff7a4a'],ice:['氷','#7ad6ff'],thunder:['雷','#ffe14a'],wind:['風','#8ae29a'],blast:['爆','#ffb060'],dark:['闇','#c49aff']};
+const RES={w:['じゃくてん',1.5],r:['たいせい',.5],n:['むこう',0]};
+const elMul=(t,el)=>!el||!t.res||!t.res[el]?1:RES[t.res[el]][1];
+/* ---- れんけい：ふたりが 同じターンに 属性を 組み合わせると 発動 ---- */
+const ckey=(a,b)=>[a,b].sort().join('+');
+const COMBO={
+  [ckey('fire','ice')]:{n:'じょうきばくはつ',mul:1.6,d:'しゅび力ダウン',fx:t=>buff(t,'def',-1)},
+  [ckey('fire','wind')]:{n:'ほのおのうず',mul:1.5,d:'どく（やけど）にする',fx:t=>inflict(t,'poison',1,3)},
+  [ckey('fire','blast')]:{n:'だいばくはつ',mul:1.8,d:'ダメージ 特大',fx:null},
+  [ckey('ice','thunder')]:{n:'ちょうでんどう',mul:1.5,d:'すくませる（ボスは40%）',fx:async t=>{if(Math.random()<(t.boss?.4:.7)){t.stun=true;update();await say(`${t.name}は しびれて みが すくんだ！`,500)}}},
+  [ckey('ice','wind')]:{n:'ブリザード',mul:1.5,d:'こうげき力ダウン',fx:t=>buff(t,'atk',-1)},
+  [ckey('thunder','wind')]:{n:'らいうん',mul:1.4,d:'すばやさダウン',fx:t=>buff(t,'spd',-1)},
+  /* 闇の れんけい（テスト版） */
+  [ckey('dark','fire')]:{n:'じごくのごうか',mul:1.6,d:'どく（のろいの炎）',fx:t=>inflict(t,'poison',1,3)},
+  [ckey('dark','ice')]:{n:'めいかいのふぶき',mul:1.5,d:'すばやさダウン',fx:t=>buff(t,'spd',-1)},
+  [ckey('dark','thunder')]:{n:'こくらい',mul:1.6,d:'すくませる（ボスは40%）',fx:async t=>{if(Math.random()<(t.boss?.4:.7)){t.stun=true;update();await say(`${t.name}は くろい いかずちで みが すくんだ！`,500)}}},
+  [ckey('dark','wind')]:{n:'やみのつむじ',mul:1.4,d:'当てた人の HPを 30 回復',fx:(t,u)=>heal(u,30)},
+  [ckey('dark','blast')]:{n:'カオスバースト',mul:1.8,d:'なし（ダメージ 特大）',fx:null},
+};
+const combosOf=el=>Object.keys(COMBO).filter(k=>k.split('+').includes(el)).map(k=>({other:k.split('+').find(x=>x!==el)||el,c:COMBO[k]}));
+const elChip=el=>el?`<span class="elc" style="background:${EL[el][1]}">${EL[el][0]}</span>`:'';
+let G=null;
+const all=()=>[...G.heroes,...G.foes];
+const opp=u=>(u.side==='p'?G.foes:G.heroes).filter(x=>x.alive);
+const mates=u=>(u.side==='p'?G.heroes:G.foes).filter(x=>x.alive);
+const eff=(u,k)=>u[k]*M[u.st[k]+2];
+
+/* ---------- メッセージ・演出 ---------- */
+const log=[];
+const showLog=()=>{$('msg').innerHTML=`<div>${log.length?log[log.length-1]:''}</div>`};
+function setMsg(lines){log.length=0;log.push(...lines);showLog()}
+async function say(t,ms=650){log.push(t);while(log.length>5)log.shift();showLog();await wait(ms)}
+function pop(u,txt,cls=''){const el=$('u'+u.id);if(!el)return;const r=el.getBoundingClientRect();const p=document.createElement('div');p.className='pop '+cls;p.textContent=txt;p.style.left=(r.left+r.width/2+scrollX)+'px';p.style.top=(r.top+r.height*.3+scrollY)+'px';$('fx').appendChild(p);setTimeout(()=>p.remove(),1000)}
+function hit(u){const el=$('u'+u.id);if(!el)return;el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}
+
+/* ---------- 戦闘の基本処理 ---------- */
+async function kill(u){u.hp=0;u.alive=false;u.sleep=u.poison=u.regen=0;u.charge=false;update();await say(u.side==='e'?`${u.name}を たおした！`:`${u.name}は たおれてしまった！`)}
+async function damage(u,t,d,type,o={}){
+  if(!t.alive)return 0;
+  if(t.astron){pop(t,'MISS');await say(`${t.name}には きかなかった！`);return 0}
+  const el=o.el!==undefined?o.el:u.el,em=elMul(t,el);
+  if(u.side==='p'&&el)(t.known=t.known||{})[el]=1;
+  if(em===0){pop(t,'むこう');await say(`${t.name}に ${EL[el][0]}の こうげきは きかない！`);return 0}
+  if(em>1)await say('じゃくてんを ついた！',400);
+  if(em<1)await say(`${t.name}は ${EL[el][0]}に つよいようだ…`,400);
+  d*=em;
+  let cb=null;
+  if(UNLOCK.combo&&u.side==='p'&&el&&t.mark&&t.mark.by!==u.id)cb=COMBO[ckey(t.mark.el,el)]||null;
+  if(cb){t.mark=null;update();pop(t,'れんけい！','combo');await say(`れんけい！ ${cb.n}！`,700);d*=cb.mul}
+  if(UNLOCK.combo&&u.side==='p'&&u.link&&(u.linkOn||(t.hitBy||[]).some(id=>id!==u.id))){if(!u.linkOn){u.linkOn=true;pop(t,'れんけい！','combo');await say('れんけいアタック！',550)}d*=1.5}
+  if(u.side==='p'){(t.hitBy=t.hitBy||[]).push(u.id)}
+  if(t.guard)d/=2;
+  if(type==='mag'&&G.barrier[t.side]>0)d*=.6;
+  d=Math.max(1,Math.round(d));
+  t.hp=Math.max(0,t.hp-d);hit(t);pop(t,d);update();
+  await say(`${t.name}に ${d}の ダメージ！`);
+  if(t.hp<=0){await kill(t);return d}
+  if(cb&&cb.fx)await cb.fx(t,u);
+  else if(UNLOCK.combo&&!cb&&u.side==='p'&&el){t.mark={el,by:u.id};update()}
+  if(t.sleep>0&&Math.random()<.5){t.sleep=0;update();await say(`${t.name}は めをさました！`)}
+  if(type==='phys'&&t.counter&&u.alive&&u!==t&&!o.nc){await say(`${t.name}の カウンター！`,500);await phys(t,u,.8,{nc:true,el:null})}
+  return d;
+}
+async function phys(u,t,pow,o={}){
+  if(!t||!t.alive)return 0;
+  if(o.acc!==undefined&&Math.random()>o.acc){pop(t,'MISS');await say(`ミス！ ${t.name}は ひらりと みをかわした！`);return 0}
+  const crit=Math.random()<(o.crit||1/24);
+  let d=eff(u,'atk')*pow*(u.cm||1);
+  if(crit){d*=1.5;await say('クリティカル！',450)}else d-=eff(t,'def')*.4;
+  d*=R(.875,1.125);
+  if(d<1){pop(t,'0');await say(`ミス！ ${t.name}に ダメージを あたえられない！`);return 0}
+  return damage(u,t,d,'phys',o);
+}
+async function magic(u,t,base,o={}){
+  if(!t||!t.alive)return 0;
+  return damage(u,t,(o.fixed?base:base*(.6+u.mag/60))*R(.9,1.1),'mag',o);
+}
+async function heal(t,a){if(!t.alive)return;const v=Math.min(t.mhp-t.hp,Math.round(a));t.hp+=v;pop(t,'+'+v,'heal');update();await say(`${t.name}の キズが ${v} かいふくした！`)}
+async function buff(t,k,dv){if(!t.alive)return;const o=t.st[k];t.st[k]=Math.max(-2,Math.min(2,o+dv));update();
+  await say(t.st[k]===o?`${t.name}の ${SN[k]}は もう かわらない！`:`${t.name}の ${SN[k]}が ${dv>0?'あがった':'さがった'}！`)}
+async function inflict(t,kind,ch,turns){
+  if(!t.alive)return;
+  if(kind==='sleep'&&t.boss)ch*=.3;
+  if(t.astron||Math.random()>ch){await say(`${t.name}には きかなかった！`);return}
+  if(kind==='sleep'){if(t.sleep>0){await say(`${t.name}は すでに ねむっている。`);return}t.sleep=turns;update();await say(`${t.name}は ねむってしまった！`)}
+  else{t.poison=turns;update();await say(`${t.name}は どくに おかされた！`)}
+}
+const eachT=(fn)=>async(u,ts)=>{for(const t of ts)await fn(u,t)};
+const randHits=(n,fn)=>async u=>{for(let i=0;i<n;i++){const o=opp(u);if(!o.length||!u.alive)break;await fn(u,pick(o))}};
+
+/* ---------- 技 50種 ---------- */
+const S=[
+['ものさしアタック','phys',0,'e1','敵1体に こうげき（威力1.0）',(u,t)=>phys(u,t,1)],
+['ほうきでなぎはらい','phys',3,'eall','敵全体に こうげき（威力0.6）',eachT((u,t)=>phys(u,t,.6))],
+['ぶんちんわり','phys',2,'e1','こうげき（0.9）＋しゅび力ダウン',async(u,t)=>{if(await phys(u,t,.9))await buff(t,'def',-1)}],
+['れんぞくスラッシュ','phys',4,'e1','1体に 2回こうげき（0.65×2）',async(u,t)=>{for(let i=0;i<2;i++){if(!t.alive||!u.alive)break;await phys(u,t,.65)}}],
+['はやおきダッシュ','phys',2,'e1','かならず先に動く こうげき（0.8）',(u,t)=>phys(u,t,.8),1],
+['てつやの一撃','phys',0,'e1','威力2.5 だが 命中50%',(u,t)=>phys(u,t,2.5,{acc:.5})],
+['すてみタックル','phys',0,'e1','威力1.8／与ダメの1/4を自分も受ける',async(u,t)=>{const d=await phys(u,t,1.8);if(d>0&&u.alive){const r=Math.max(1,Math.round(d/4));u.hp=Math.max(0,u.hp-r);hit(u);pop(u,r);update();await say(`${u.name}も ${r}の はんどうを うけた！`);if(u.hp<=0)await kill(u)}}],
+['がびょうアタック','phys',1,'e1','こうげき（0.5）＋どく 70%',async(u,t)=>{if(await phys(u,t,.5))await inflict(t,'poison',.7,4)}],
+['こもりうたパンチ','phys',3,'e1','こうげき（0.7）＋ねむり 40%',async(u,t)=>{if(await phys(u,t,.7))await inflict(t,'sleep',.4,2)}],
+['うわばきキック','phys',1,'e1','こうげき（0.6）＋すばやさダウン',async(u,t)=>{if(await phys(u,t,.6))await buff(t,'spd',-1)}],
+['しゅうちゅう','phys',0,'self','つぎの ぶつり技の威力が 2倍',async u=>{u.charge=true;update();await say(`${u.name}は ちからを ためている！`)}],
+['えんぴつ乱れ打ち','phys',5,'erand','ランダムな敵に 3回こうげき（0.55）',randHits(3,(u,t)=>phys(u,t,.55))],
+['れんぞくノック','phys',6,'erand','ランダムな敵に 4回こうげき（0.45）',randHits(4,(u,t)=>phys(u,t,.45))],
+['きあいの一撃','phys',4,'e1','威力1.5／クリティカル率 アップ',(u,t)=>phys(u,t,1.5,{crit:.3})],
+['カウンター','sup',3,'self','このターンの ぶつり攻撃に 反撃する',async u=>{u.counter=true;update();await say(`${u.name}は はんげきの かまえを とった！`)},2],
+['かばう','sup',4,'self','このターン 敵の単体攻撃を 引き受ける',async u=>{u.cover=true;update();await say(`${u.name}は みんなの まえに たちはだかった！`)},2],
+['こくばんスラッシュ','phys',12,'eall','敵全体に 強力なこうげき（1.2）',eachT((u,t)=>phys(u,t,1.2))],
+['ひのたま','mag',2,'e1','火の玉で 1体に 小ダメージ（30）',(u,t)=>magic(u,t,30)],
+['だいかえんだん','mag',10,'e1','巨大な火球で 1体に 大ダメージ（95）',(u,t)=>magic(u,t,95)],
+['ねっぷう','mag',4,'eall','敵全体に 小ダメージ（22）',eachT((u,t)=>magic(u,t,22))],
+['しゃくねつのかぜ','mag',7,'eall','敵全体に 中ダメージ（40）',eachT((u,t)=>magic(u,t,40))],
+['つららうち','mag',3,'e1','氷で 1体に ダメージ（32）',(u,t)=>magic(u,t,32)],
+['ぜったいれいど','mag',12,'eall','敵全体に 大ダメージ（58）',eachT((u,t)=>magic(u,t,58))],
+['ばくはつ','mag',5,'eall','爆発で 敵全体に ダメージ（26）',eachT((u,t)=>magic(u,t,26))],
+['ちょうばくはつ','mag',15,'eall','大爆発で 敵全体に 特大ダメージ（75）',eachT((u,t)=>magic(u,t,75))],
+['かまいたち','mag',3,'erand','ランダムな敵に 3回 風の刃（18）',randHits(3,(u,t)=>magic(u,t,18))],
+['いなずま','mag',8,'e1','雷で 1体に 大ダメージ（70）',(u,t)=>magic(u,t,70)],
+['やみのたま','mag',5,'e1','闇の力で 1体に ダメージ（48）',(u,t)=>magic(u,t,48)],
+['のろいのことば','hex',6,'e1','30%で 即死（ボスには きかない）',async(u,t)=>{if(t.boss||Math.random()>.3){await say(`${t.name}には きかなかった！`);return}await say(`${t.name}は いきたえた！`,450);await kill(t)}],
+['こもりうた','hex',4,'eall','敵全体を 50%で ねむらせる',eachT((u,t)=>inflict(t,'sleep',.5,2))],
+['よろいくだき','hex',2,'e1','1体の しゅび力を 大きく下げる',(u,t)=>buff(t,'def',-2)],
+['かべくずし','hex',4,'eall','敵全体の しゅび力を 下げる',eachT((u,t)=>buff(t,'def',-1))],
+['のろのろビーム','hex',3,'eall','敵全体の すばやさを 下げる',eachT((u,t)=>buff(t,'spd',-1))],
+['ちからぬき','hex',3,'e1','1体の こうげき力を 大きく下げる',(u,t)=>buff(t,'atk',-2)],
+['どくぎり','hex',4,'eall','敵全体を 60%で どくにする',eachT((u,t)=>inflict(t,'poison',.6,4))],
+['すいとりのたま','mag',3,'e1','ダメージ（26）を与え 半分を回復',async(u,t)=>{const d=await magic(u,t,26);if(d&&u.alive)await heal(u,d/2)}],
+['ばんそうこう','heal',2,'a1','味方1人の HPを 35 回復',(u,t)=>heal(t,35)],
+['ほうたい','heal',5,'a1','味方1人の HPを 85 回復',(u,t)=>heal(t,85)],
+['ほけんしつ','heal',9,'a1','味方1人の HPを 全回復',(u,t)=>heal(t,999)],
+['みんなでおべんとう','heal',10,'aall','味方全員の HPを 50 回復',eachT((u,t)=>heal(t,50))],
+['きつけぐすり','heal',8,'dead','倒れた味方を 75%で 復活（HP半分）',async(u,t)=>{if(!t||t.alive){await say('なにも おこらなかった。');return}if(Math.random()<.75){t.alive=true;t.hp=Math.round(t.mhp/2);pop(t,'+'+t.hp,'heal');update();await say(`${t.name}が ふっかつした！`)}else await say(`${t.name}は めをさまさなかった…`)}],
+['げどくのおちゃ','heal',1,'a1','味方1人の どく・ねむりを なおす',async(u,t)=>{t.poison=0;t.sleep=0;update();await say(`${t.name}の からだから どくと ねむけが きえた！`)}],
+['まもりのうた','sup',4,'aall','味方全員の しゅび力を 上げる',eachT((u,t)=>buff(t,'def',1))],
+['やるきスイッチ','sup',5,'a1','味方1人の こうげき力を 大きく上げる',(u,t)=>buff(t,'atk',2)],
+['はやあしのうた','sup',3,'aall','味方全員の すばやさを 上げる',eachT((u,t)=>buff(t,'spd',1))],
+['じわじわかいふく','heal',3,'a1','3ターンのあいだ 毎ターン25回復',async(u,t)=>{t.regen=3;update();await say(`${t.name}の からだを やさしい ひかりが つつむ！`)}],
+['しんこきゅう','heal',0,'self','心を落ち着け 自分の HPを 60 回復',(u,t)=>heal(u,60)],
+['まほうよけ','sup',3,'aall','4ターン 呪文のダメージを 40%カット',async u=>{G.barrier[u.side]=4;update();await say('ふしぎな ひかりが みかたを つつみこんだ！')}],
+['かちこちガード','sup',2,'self','このターン 無敵。ただし 手札の技は 使えなくなる',async u=>{u.astron=true;update();await say(`${u.name}の からだが かちこちに かたまった！`)},3],
+['MPどろぼう','hex',0,'e1','敵の MPを 8〜14 すいとる',async(u,t)=>{const v=Math.min(t.mp,Math.round(R(8,14)));t.mp-=v;u.mp=Math.min(u.mmp,u.mp+v);update();await say(v?`${t.name}から MPを ${v} すいとった！`:`${t.name}は MPを もっていなかった！`)}],
+['ほのおのものさし','phys',3,'e1','炎の剣で こうげき（1.0・火）',(u,t)=>phys(u,t,1)],
+['こおりのものさし','phys',3,'e1','氷の刃で こうげき（1.0・氷）',(u,t)=>phys(u,t,1)],
+['いなずまのものさし','phys',4,'e1','雷の剣で こうげき（1.0・雷）',(u,t)=>phys(u,t,1)],
+['かぜのものさし','phys',3,'e1','風の刃で こうげき（1.0・風）',(u,t)=>phys(u,t,1)],
+['やみのものさし','phys',3,'e1','闇の剣で こうげき（1.0・闇）',(u,t)=>phys(u,t,1)],
+].map((a,i)=>({id:i,n:a[0],c:a[1],mp:a[2],t:a[3],d:a[4],run:a[5],pr:a[6]||0}));
+const SEL={54:'dark',0:'wind',1:'wind',2:'blast',3:'wind',4:'wind',5:'blast',6:'fire',7:'dark',8:'ice',9:'blast',11:'ice',12:'blast',13:'fire',50:'fire',51:'ice',52:'thunder',53:'wind',16:'thunder',17:'fire',18:'fire',19:'fire',20:'fire',21:'ice',22:'ice',23:'blast',24:'blast',25:'wind',26:'thunder',27:'dark',35:'dark'};
+S.forEach(s=>s.el=SEL[s.id]||null);
+
+const GUARD={id:'g',n:'ぼうぎょ',c:'sup',mp:0,t:'self',pr:4,guard:true,d:'先に身を守り ダメージ半減＋MP3回復',run:async u=>{u.mp=Math.min(u.mmp,u.mp+3);update();await say(`${u.name}は みを まもっている。`)}};
+const E={
+  atk:{n:'こうげき',c:'phys',t:'e1',d:'ふつうの こうげき',run:(u,t)=>phys(u,t,1)},
+  tackle:{n:'たいあたり',c:'phys',t:'e1',d:'強めの こうげき（命中80%）',start:u=>`${u.name}は いきおいよく たいあたりしてきた！`,run:(u,t)=>phys(u,t,1.3,{acc:.8})},
+  bite:{n:'かみつく',c:'phys',t:'e1',d:'するどい牙で かみつく',start:u=>`${u.name}は するどい きばで かみついてきた！`,run:(u,t)=>phys(u,t,1.2)},
+  poison:{n:'どくこうげき',c:'phys',t:'e1',d:'こうげき＋どく 50%',start:u=>`${u.name}の どくこうげき！`,run:async(u,t)=>{if(await phys(u,t,.8))await inflict(t,'poison',.5,4)}},
+  peck:{n:'つつく',c:'phys',t:'e1',d:'くちばしで 2回 つつく',start:u=>`${u.name}は くちばしで つついてきた！`,run:async(u,t)=>{for(let i=0;i<2;i++){if(!t.alive)break;await phys(u,t,.6)}}},
+  shield:{n:'みをまもる',c:'sup',t:'self',d:'自分の しゅび力を 上げる',start:u=>`${u.name}は たてを かまえた！`,run:u=>buff(u,'def',1)},
+  breath:{n:'はげしいほのお',c:'mag',t:'eall',el:'fire',d:'全体に 火のブレス（約34）',start:u=>`${u.name}は はげしい ほのおを はいた！`,run:eachT((u,t)=>magic(u,t,34,{fixed:true}))},
+  tail:{n:'しっぽ',c:'phys',t:'eall',d:'しっぽで 全体を なぎはらう',start:u=>`${u.name}は しっぽを ふりまわした！`,run:eachT((u,t)=>phys(u,t,.55))},
+  roar:{n:'おたけび',c:'hex',t:'eall',d:'全体を 50%で すくませる（行動できなくなる）',start:u=>`${u.name}は おぞましい おたけびを あげた！`,run:eachT(async(u,t)=>{if(t.astron||Math.random()>.5){await say(`${t.name}は たえた！`,450);return}t.stun=true;update();await say(`${t.name}は みが すくんだ！`,500)})},
+};
+Object.assign(E,{
+  stab:{n:'れんぞくぎり',c:'phys',t:'e1',d:'ナイフで すばやく 2回 きりつける',start:u=>`${u.name}は ナイフで すばやく きりつけてきた！`,run:async(u,t)=>{for(let i=0;i<2;i++){if(!t.alive)break;await phys(u,t,.65)}}},
+  staff:{n:'つえでなぐる',c:'phys',t:'e1',d:'つえで なぐる（弱め）',start:u=>`${u.name}は つえで なぐりかかってきた！`,run:(u,t)=>phys(u,t,.8)},
+  darkflame:{n:'やみのほのお',c:'mag',t:'eall',el:'dark',d:'全体に 闇の炎（約26）',start:u=>`${u.name}は やみの ほのおを はなった！`,run:eachT((u,t)=>magic(u,t,26,{fixed:true}))},
+  wave:{n:'リセットのはどう',c:'hex',t:'eall',d:'相手の 能力アップ・バリア・じわじわかいふくを すべて消す',start:u=>`${u.name}は リセットの はどうを はなった！`,run:async u=>{for(const h of opp(u)){h.st={atk:0,def:0,spd:0};h.regen=0;h.charge=false}G.barrier[u.side==='e'?'p':'e']=0;update();await say('みかたの こうかが すべて かきけされた！')}},
+});
+for(const k in E)Object.assign(E[k],{mp:E[k].mp||0,pr:0,el:E[k].el||null});
+
+/* ---------- 敵（先生）とパーティ ----------
+   ゲームから URL の #cfg=<JSON> で受け取る:
+   {embed:true, place, foe:{n,img,hp,mp,atk,def,mag,spd,acts,fl,res,ai}, hero:{n,atk,spd,...}, helper:{n,...}}
+   cfg が無いとき（このファイルを直接開いたとき）は テスト用の先生と戦う。 */
+const CFG=(()=>{try{const m=location.hash.match(/cfg=([^&]+)/);return m?JSON.parse(decodeURIComponent(m[1])):null}catch(_){return null}})();
+const EMBED=!!(CFG&&CFG.embed);
+/* ゲームからの設定：combo＝れんけい・「連」、tabs＝ほじょ／じゃま（勝つたびに解放）、
+   autoHelper＝なかまはオート、handMax＝手札の上限、hideWeak＝弱点は当てるまで「？」、
+   skillCards＝倒した先生のスキルカード（★） */
+const UNLOCK={combo:true,tabs:true,...((CFG&&CFG.unlock)||{})};
+const AUTO_HELPER=!!(CFG&&CFG.autoHelper);
+const HAND_MAX=(CFG&&CFG.handMax)||8;
+const HIDE_WEAK=CFG&&CFG.hideWeak!==undefined?!!CFG.hideWeak:EMBED;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ゲームで倒した先生の スキルカード（★）。スキルLvが高いほど 強く、手札に来やすい */
+const SPECIAL=((CFG&&CFG.skillCards)||[]).map(sc=>{
+  const lv=Math.max(1,Math.min(5,+sc.lv||1)),pw=+(1.1+.15*lv).toFixed(2);
+  const sk={id:S.length,n:'★'+esc(sc.n),c:'phys',mp:0,t:'e1',d:`${esc(sc.teacher||'先生')}の スキル（威力${pw}・Lv${lv}）`,run:(u,t)=>phys(u,t,pw),pr:0,el:EL[sc.el]?sc.el:null,special:true,lv,pw};
+  S.push(sk);return sk});
+const cf=(CFG&&CFG.foe)||{};
+const DEFAULT_FOE={n:'テストの先生',hp:420,mp:99,atk:36,def:24,mag:30,spd:28,h:210,fl:'テスト用の 先生。かみなりに よわく、ほのおに つよい。',res:{thunder:'w',fire:'r'},ai:[['atk',3],['tackle',2],['shield',1],['roar',1],[17,1]]};
+const FOE={teacher:{...DEFAULT_FOE,...cf,n:esc(cf.n||DEFAULT_FOE.n),h:cf.h||DEFAULT_FOE.h}};
+const SPR={teacher:cf.img
+  ?`<img src="${esc(cf.img)}" alt="" draggable="false" style="display:block;height:100%;width:auto;filter:drop-shadow(0 5px 3px #0007)">`
+  :`<svg viewBox="0 0 100 140"><ellipse cx="50" cy="134" rx="30" ry="5" fill="#0006"/><rect x="30" y="56" width="40" height="72" rx="10" fill="#3a4a7a"/><circle cx="50" cy="36" r="18" fill="#e8c0a0"/><rect x="38" y="30" width="24" height="6" rx="3" fill="#222"/><path d="M44 46Q50 50 56 46" stroke="#222" stroke-width="2" fill="none"/></svg>`};
+const BATTLES=[{name:esc((CFG&&CFG.place)||'がっこうの ろうか'),foes:['teacher'],sky:['#140f38','#3a2a7a','#2a2a4a','#141428']}];
+const HB=[
+  {hp:150,mp:60,atk:44,def:28,mag:34,spd:30,...((CFG&&CFG.hero)||{}),n:esc((CFG&&CFG.hero&&CFG.hero.n)||'プレイヤー')},
+  {hp:120,mp:70,atk:36,def:22,mag:40,spd:28,...((CFG&&CFG.helper)||{}),n:esc((CFG&&CFG.helper&&CFG.helper.n)||'なかま'),helper:true},
+];
+/* ステージのレイド戦：自分のキャラだけで 1ターン1枚。与えたダメージを ゲームに送る */
+const RAID=!!(CFG&&CFG.raid);
+if(RAID)HB.splice(1);
+const toGame=m=>window.parent.postMessage(m,location.origin);
+/* バトルの結果を ゲームに知らせる */
+const notify=(won)=>{if(EMBED&&window.parent!==window)window.parent.postMessage({type:'rsb:end',won,turns:G.turn},location.origin)};
+/* 威力の目安（お助けキャラの自動選択用）: [ぶつり/じゅもん, 威力, 回数, 全体] */
+const PW={0:['p',1],1:['p',.6,1,1],2:['p',.9],3:['p',.65,2],4:['p',.8],5:['p',1.25],6:['p',1.8],7:['p',.5],8:['p',.7],9:['p',.6],11:['p',.55,3],12:['p',.45,4],13:['p',1.7],16:['p',1.2,1,1],
+  17:['m',30],18:['m',95],19:['m',22,1,1],20:['m',40,1,1],21:['m',32],22:['m',58,1,1],23:['m',26,1,1],24:['m',75,1,1],25:['m',18,3],26:['m',70],27:['m',48],35:['m',26]};
+SPECIAL.forEach(sk=>{PW[sk.id]=['p',sk.pw]});
+function est(u,s){const p=PW[s.id],o=opp(u);if(!p||!o.length)return 0;
+  const def=o.reduce((a,x)=>a+eff(x,'def'),0)/o.length;
+  const one=p[0]==='p'?Math.max(1,eff(u,'atk')*p[1]*(u.charge?2:1)-def*.4):p[1]*(.6+u.mag/60);
+  const em=p[3]?o.reduce((a,x)=>a+elMul(x,s.el),0)/o.length*o.length:Math.max(...o.map(x=>elMul(x,s.el)));
+  return one*(p[2]||1)*em}
+/* オートのなかま：自分の手札から、MPが足りる いちばん強そうな技を使う。
+   仲間のHPが4割を切っていたら 回復を優先、使える技が無ければ ぼうぎょ。 */
+function helperPick(h){
+  const hd=G.hands[h.id]||[];
+  const hurt=G.heroes.filter(x=>x.alive&&x.hp<x.mhp*.4).sort((a,b)=>a.hp/a.mhp-b.hp/b.mhp)[0];
+  if(hurt){
+    const i=hd.findIndex(c=>{const sk=S[c.id];return sk.c==='heal'&&sk.t==='a1'&&h.mp>=sk.mp});
+    if(i>=0){const card=hd.splice(i,1)[0];return{s:S[card.id],tgt:hurt,card}}
+  }
+  let best=-1,bi=-1;
+  hd.forEach((c,i)=>{const sk=S[c.id];if(!PW[sk.id]||h.mp<sk.mp)return;const v=est(h,sk)*R(.85,1.15);if(v>best){best=v;bi=i}});
+  if(bi<0)return{s:GUARD,tgt:null};
+  const card=hd.splice(bi,1)[0],sk=S[card.id];
+  return{s:sk,tgt:sk.t==='e1'?opp(h).sort((a,b)=>elMul(b,sk.el)-elMul(a,sk.el))[0]:null,card};
+}
+function helperChoose(h){
+  /* 50種すべてから威力の高い上位3つを選び、その中からランダムに1つ使う（MPは消費しない） */
+  const top=S.filter(s=>PW[s.id]).map(s=>({s,v:est(h,s)*R(.9,1.1)})).sort((a,b)=>b.v-a.v).slice(0,3);
+  const best=top.length?pick(top).s:S[0];
+  const tgt=best.t==='e1'?opp(h).sort((a,b)=>elMul(b,best.el)-elMul(a,best.el)||a.hp-b.hp)[0]:null;
+  return{s:best,tgt,auto:true};
+}
+function unit(b,side,id,name){return{id,side,cd:{},usedCat:{},auto:false,helper:!!b.helper,res:b.res||null,name:name||b.n,mhp:b.hp,hp:b.hp,mmp:b.mp,mp:b.mp,atk:b.atk,def:b.def,mag:b.mag,spd:b.spd,boss:!!b.boss,acts:b.acts||1,ai:b.ai,st:{atk:0,def:0,spd:0},alive:true,sleep:0,poison:0,regen:0,charge:false,cm:1}}
+function resetStatus(u){u.st={atk:0,def:0,spd:0};u.sleep=u.poison=u.regen=0;u.charge=u.guard=u.counter=u.cover=u.astron=u.stun=false;u.cm=1}
+
+/* ---------- 画面 ---------- */
+function build(){
+  const b=BATTLES[G.bi],st=$('stage').style;
+  ['--sky1','--sky2','--gr1','--gr2'].forEach((k,i)=>st.setProperty(k,b.sky[i]));
+  $('enemies').dataset.n=G.foes.length;
+  $('enemies').innerHTML=G.foes.map(f=>`<div class="en" id="u${f.id}" data-u="${f.id}"><div class="cur">▼</div><div class="spr" style="height:${f.h}px">${SPR[f.key]}</div><div class="enm">${f.name}</div><div class="sts"></div></div>`).join('');
+  $('loc').textContent=b.name;
+  $('party').innerHTML=G.heroes.map(h=>`<div class="win pw" id="u${h.id}" data-u="${h.id}"><div class="cur">▼</div><div class="pn"><span>${h.name}</span><small>${h.helper?(AUTO_HELPER?'オート':'なかま'):(UNLOCK.tabs?'タップ→ほじょ':'')}</small></div><div class="hm"><span>HP <b class="hp"></b></span><span>MP <b class="mp"></b></span></div><div class="hm"><div class="gb hpb"><i></i></div><div class="gb mpb"><i></i></div></div><div class="sv"></div><div class="sts"></div><div class="ch"></div></div>`).join('');
+  update();
+}
+function stsHTML(u){
+  if(!u.alive)return '';
+  const o=[];
+  for(const k of ['atk','def','spd']){const v=u.st[k];if(v)o.push(`<b class="${v>0?'up':'dn'}">${{atk:'攻',def:'守',spd:'速'}[k]}${v>0?'↑':'↓'}${Math.abs(v)>1?'²':''}</b>`)}
+  if(u.mark)o.push(`<b style="background:${EL[u.mark.el][1]};color:#000">${EL[u.mark.el][0]}のしるし</b>`);
+  if(u.sleep)o.push('<b class="slp">ねむり</b>');
+  if(u.stun)o.push('<b class="dn">すくみ</b>');
+  if(u.poison)o.push('<b class="poi">どく</b>');
+  if(u.regen)o.push('<b class="ok">じわじわ</b>');
+  if(u.charge)o.push('<b class="up">ため</b>');
+  if(u.counter)o.push('<b class="up">反撃</b>');
+  if(u.cover)o.push('<b class="up">かばう</b>');
+  if(u.astron)o.push('<b class="up">かちこち</b>');
+  if(u.guard)o.push('<b class="up">ぼうぎょ</b>');
+  if(G.barrier[u.side]>0)o.push('<b class="ok">バリア</b>');
+  return o.join('');
+}
+/* HPの色：10%以下で赤、30%以下で黄、それ以外は白 */
+const hpCol=u=>u.hp<=u.mhp*.1?'#ff4a4a':u.hp<=u.mhp*.3?'#ffd84a':'#fff';
+function validT(u,s){if(!s)return false;if(s.t==='e1')return u.side==='e'&&u.alive;if(s.t==='a1')return u.side==='p'&&u.alive;if(s.t==='dead')return u.side==='p'&&!u.alive;return false}
+function update(){
+  for(const u of all()){
+    const el=$('u'+u.id);if(!el)continue;
+    el.classList.toggle('dead',!u.alive);
+    el.classList.toggle('pick',G.phase==='target'&&validT(u,G.pending&&G.pending.s));
+    if(u.side==='e'){el.querySelector('.enm').style.color=hpCol(u)}
+    else{
+      el.querySelector('.mp').textContent=u.auto?'∞':`${u.mp}/${u.mmp}`;
+      el.querySelector('.mpb i').style.width=u.auto?'100%':(u.mp/u.mmp*100)+'%';
+      el.classList.toggle('turn',(G.phase==='select'||G.phase==='target')&&G.queue[G.qi]===u);
+      el.querySelector('.hp').textContent=`${u.hp}/${u.mhp}`;el.querySelector('.hpb i').style.width=(u.hp/u.mhp*100)+'%';
+      el.querySelector('.sv').innerHTML=[['atk','攻'],['def','守'],['spd','速']].map(([k,l])=>`<span class="${u.st[k]>0?'up':u.st[k]<0?'dn':''}">${l}${Math.round(eff(u,k))}</span>`).join('')+`<span>魔${u.mag}</span>`;
+      const c=G.choice[u.id];
+      el.querySelector('.ch').textContent=(G.phase==='select'||G.phase==='target')&&c?`▶${c.s.n}${c.tgt?' → '+c.tgt.name:''}${c.auto?'（オート）':''}`:(u.alive&&u.sleep&&G.phase!=='run'?'Zzz…':'');
+    }
+    el.querySelector('.sts').innerHTML=stsHTML(u);
+  }
+}
+function cardHTML(s,dis,c){const[cl,col]=CAT[s.c];return `<button class="card${s.guard?' guard':''}${dis?' off':''}${c&&c.fresh?' fresh':''}${c&&c.combo?' combo':''}" data-s="${s.id}" ${c?`data-k="${c.k}"`:''} ${dis?'aria-disabled="true"':''} style="--c:${s.guard?'#5b6178':s.special?'#c9a227':col}"><span class="ct">${c&&c.combo?'<em class="cbt">連携可能</em>':s.guard?'きほん':cl}</span><span class="mp">MP ${s.mp}</span><b>${s.n}</b><span class="tg">${c&&c.link?'<span class="lk">連</span>':''}${elChip(s.el)}${TL[s.t]}${s.pr?'・先':''}</span></button>`}
+function setCtrl(btns){if(btns.length){$('order').innerHTML='';$('handwrap').hidden=true;$('freeTab').hidden=true;document.querySelector('.game').classList.remove('fight')}$('ctrl').innerHTML=btns.map((b,i)=>`<button class="btn" data-i="${i}">${b[0]}</button>`).join('');G.ctrl=btns}
+
+/* ---------- 進行 ---------- */
+function newGame(){
+  epoch++;
+  if(typeof endDrag==='function')endDrag();
+  $('einfo').hidden=true;$('freeTab').hidden=true;$('fx').innerHTML='';
+  document.querySelector('.game').classList.remove('fight');
+  G={bi:0,turn:0,heroes:HB.map((b,i)=>unit(b,'p',i)),foes:[],barrier:{p:0,e:0},choice:{},queue:[],qi:0,phase:'',ctrl:[]};
+  if(AUTO_HELPER)G.heroes.forEach(h=>{if(h.helper)h.autoPick=true});
+  startBattle();
+}
+function startBattle(){
+  const b=BATTLES[G.bi];
+  G.snap=JSON.stringify(G.heroes);
+  const cnt={},seen={};b.foes.forEach(k=>cnt[k]=(cnt[k]||0)+1);
+  G.foes=b.foes.map((k,i)=>{seen[k]=(seen[k]||0)+1;const f=unit(FOE[k],'e',10+i,FOE[k].n+(cnt[k]>1?'ABC'[seen[k]-1]:''));f.key=k;f.h=FOE[k].h;return f});
+  G.barrier={p:0,e:0};G.turn=0;G.choice={};G.phase='';$('handwrap').hidden=true;
+  setCtrl([]);$('order').innerHTML='';
+  build();
+  const names=[...new Set(G.foes.map(f=>FOE[f.key].n))].join('と ');
+  $('einfo').hidden=true;
+  setMsg([`${names}が あらわれた！`]);
+  const e=epoch;setTimeout(()=>{if(e===epoch)startTurn()},900/speed);
+}
+const HAND_POOL=S.filter(s=>['phys','mag','heal'].includes(s.c)).map(s=>s.id);
+SPECIAL.forEach(sk=>{for(let i=1;i<sk.lv;i++)HAND_POOL.push(sk.id)});
+let cardSeq=0;
+const isDmg=id=>{const s=S[id];return s&&['phys','mag'].includes(s.c)&&['e1','eall','erand'].includes(s.t)};
+/* こうげき技には 25% の確率で「れんけい付き」が つく */
+const newCard=(id,fresh)=>({id,k:++cardSeq,fresh:!!fresh,link:UNLOCK.combo&&isDmg(id)&&Math.random()<.25});
+function draw5(){const a=[...HAND_POOL];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,5)}
+function startTurn(){
+  G.turn++;G.choice={};G.hands=G.hands||{};G.drew=0;
+  /* 手札は持ち越し：開始時に5枚、2ターン目からは毎ターン2枚ずつ追加 */
+  for(const h of G.heroes)if(h.alive){
+    const hd=G.hands[h.id];
+    if(!hd){G.hands[h.id]=draw5().map(id=>newCard(id));}
+    else{hd.forEach(c=>c.fresh=false);let n=0;for(let i=0;i<2&&hd.length<HAND_MAX;i++){hd.push(newCard(pick(HAND_POOL),true));n++}G.drew=n}
+  }
+  G.queue=G.heroes.filter(h=>h.alive&&!h.sleep&&!h.autoPick);G.qi=0;
+  $('order').innerHTML='';
+  if(!G.queue.length){update();runTurn();return}
+  showSelect();
+}
+function showSelect(){
+  if(G.tap)clearTap();
+  G.phase='select';G.pending=null;G.sel=null;G.selK=null;document.querySelector('.game').classList.remove('fight');
+  const h=G.queue[G.qi];
+  setMsg([G.drew&&!G.keepTab&&G.qi===0?`あたらしい 技が ${G.drew}まい くばられた！`:G.qi>0?`${h.name}は どうする？（${G.queue[0].name}タップで もどる）`:`${h.name}は どうする？（長押しで くわしく）`]);
+  $('freeTab').hidden=true;
+  const noDead=!G.heroes.some(x=>!x.alive);
+  const has=k=>G.hands[h.id].some(c=>S[c.id].c===k);
+  if(!(G.keepTab&&G.htab&&(G.htab==='guard'||has(G.htab))))
+    G.htab=['phys','mag','heal'].find(k=>G.hands[h.id].some(c=>isCombo(h,S[c.id],c)&&S[c.id].c===k))||['phys','mag','heal'].find(k=>G.hands[h.id].some(c=>c.fresh&&S[c.id].c===k))||['phys','mag','heal'].find(has)||'guard';
+  G.keepTab=false;
+  renderHand();
+  if(G.qi>0&&G.hands[h.id].some(c=>c.combo)&&!G.keepTabMsg)setMsg([`${h.name}は どうする？（連携可能な技あり）`]);
+  $('handwrap').hidden=false;
+  update();
+}
+const HLBL={phys:'ぶつり',mag:'じゅもん',heal:'かいふく',guard:'ぼうぎょ'};
+/* 先に選んだ仲間の技と れんけいできるか */
+function isCombo(h,s,card){
+  if(card&&card.link&&Object.entries(G.choice).some(([id,c])=>+id!==h.id&&isDmg(c.s.id)))return true;
+  const ps=Object.entries(G.choice).filter(([id])=>+id!==h.id).map(([,c])=>c.s);
+  return !!s.el&&ps.some(x=>x.el&&COMBO[ckey(x.el,s.el)]);
+}
+function renderHand(){
+  const h=G.queue[G.qi];if(!h)return;
+  const noDead=!G.heroes.some(x=>!x.alive),by={phys:[],mag:[],heal:[]};
+  G.hands[h.id].forEach(c=>{c.combo=isCombo(h,S[c.id],c);by[S[c.id].c].push(c)});
+  $('htabs').querySelectorAll('[data-h]').forEach(b=>{const k=b.dataset.h,n=k==='guard'?0:by[k].length,nw=k!=='guard'&&by[k].some(c=>c.fresh);
+    b.classList.toggle('on',k===G.htab);b.disabled=k!=='guard'&&!n;b.innerHTML=HLBL[k]+(k==='guard'?'':`<span class="${nw?'nw':''}">${n}</span>`)});
+  const list=G.htab==='guard'?[{id:'g',k:0}]:by[G.htab].slice().sort((a,b)=>b.fresh-a.fresh);
+  $('hand').innerHTML=list.map(c=>{const s=cardSkill(c.id);return cardHTML(s,!s.guard&&(h.mp<s.mp||(s.t==='dead'&&noDead)),c)}).join('');
+  $('hand').scrollLeft=0;markSel();
+}
+$('htabs').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||b.disabled||G.phase!=='select')return;clearTap();G.htab=b.dataset.h;renderHand()});
+function markSel(){$('hand').querySelectorAll('.card').forEach(c=>c.classList.toggle('sel',(c.dataset.k||c.dataset.s)===String(G.selK)))}
+function choose(h,s,t,card){G.choice[h.id]={s,tgt:t,card};G.pending=null;G.qi++;if(G.qi>=G.queue.length)runTurn();else showSelect()}
+const cardSkill=id=>id==='g'?GUARD:S[+id];
+const HINT0='じぶんを タップで ほじょ・じゃま';
+const HINT={e1:'敵へ ドラッグで はつどう',eall:'敵へ ドラッグで はつどう',erand:'敵へ ドラッグで はつどう',a1:'仲間へ ドラッグで はつどう',dead:'倒れた仲間へ ドラッグ',self:'敵画面か 自分へ ドラッグ',aall:'敵画面か 仲間へ ドラッグ'};
+function onCard(id,key){
+  if(G.phase!=='select')return;
+  const s=cardSkill(id);
+  G.sel=id;G.selK=key||id;markSel();
+  const h=G.queue[G.qi];
+  clearTap();
+  const ok=h&&h.mp>=s.mp&&!(s.t==='dead'&&!G.heroes.some(x=>!x.alive));
+  if(ok){G.tap={id,key};zonesFor(s).forEach(z=>z&&z.classList.add('drop'))}
+  setMsg([h&&h.mp<s.mp?`MPが たりない（${s.mp}ひつよう）`:ok?`${TAPHINT[s.t]}：${s.d}`:s.d]);
+}
+const TAPHINT={e1:'敵を タップ',eall:'敵を タップ',erand:'敵を タップ',a1:'仲間を タップ',dead:'倒れた仲間を タップ',self:'敵画面か 自分を タップ',aall:'敵画面か 仲間を タップ'};
+function clearTap(){G.tap=null;document.querySelectorAll('.drop').forEach(e=>e.classList.remove('drop'))}
+/* タップで選んだカードを 対象に使う（u＝タップしたキャラ、onStage＝敵画面をタップ） */
+function useTap(u,onStage){
+  if(G.phase!=='select'||!G.tap)return false;
+  const s=cardSkill(G.tap.id),h=G.queue[G.qi];let tgt=null;
+  if(['e1','eall','erand'].includes(s.t)){if(!onStage)return false;tgt=s.t==='e1'?(u&&u.side==='e'&&u.alive?u:G.foes.find(x=>x.alive)):null}
+  else if(s.t==='a1'){if(!u||u.side!=='p'||!u.alive)return false;tgt=u}
+  else if(s.t==='dead'){if(!u||u.side!=='p'||u.alive)return false;tgt=u}
+  else if(!onStage&&!(u&&u.side==='p'))return false;
+  let card=null;
+  if(G.tap.id!=='g'){const hd=G.hands[h.id],i=hd.findIndex(x=>String(x.k)===String(G.tap.key));if(i<0)return false;card=hd.splice(i,1)[0]}
+  clearTap();choose(h,s,tgt,card);return true;
+}
+/* ---- ドラッグで はつどう ---- */
+let drag=null;
+function dropAt(s,x,y){
+  const el=document.elementFromPoint(x,y);if(!el)return null;
+  const st=el.closest('.stage'),pw=el.closest('.pw');
+  if(['e1','eall','erand'].includes(s.t)){
+    if(!st)return null;
+    const en=el.closest('.en'),f=en&&G.foes.find(u=>u.id===+en.dataset.u&&u.alive);
+    return{zone:st,tgt:s.t==='e1'?(f||G.foes.find(u=>u.alive)):null};
+  }
+  if(s.t==='a1'||s.t==='dead'){
+    if(!pw)return null;const u=G.heroes.find(h=>h.id===+pw.dataset.u);
+    return u&&(s.t==='a1'?u.alive:!u.alive)?{zone:pw,tgt:u}:null;
+  }
+  if(st)return{zone:st,tgt:null};
+  if(pw)return{zone:pw,tgt:null};
+  return null;
+}
+function zonesFor(s){
+  if(['e1','eall','erand'].includes(s.t))return[$('stage')];
+  if(s.t==='a1')return G.heroes.filter(h=>h.alive).map(h=>$('u'+h.id));
+  if(s.t==='dead')return G.heroes.filter(h=>!h.alive).map(h=>$('u'+h.id));
+  return[$('stage'),...G.heroes.filter(h=>h.alive).map(h=>$('u'+h.id))];
+}
+function endDrag(){
+  if(!drag)return;
+  clearTimeout(drag.t);drag.c.classList.remove('press');
+  if(drag.g)drag.g.remove();
+  drag.c.classList.remove('lift');
+  document.querySelectorAll('.drop,.over').forEach(e=>e.classList.remove('drop','over'));
+  drag=null;
+}
+$('hand').addEventListener('pointerdown',e=>{
+  const c=e.target.closest('.card');
+  if(!c||G.phase!=='select'||e.button>0)return;
+  drag={c,id:c.dataset.s,s:cardSkill(c.dataset.s),x:e.clientX,y:e.clientY,g:null,moved:false,off:c.classList.contains('off'),lp:false};
+  c.classList.add('press');
+  drag.t=setTimeout(()=>{if(drag&&!drag.moved){drag.lp=true;drag.c.classList.remove('press');const hh=G.queue[G.qi];G.lpCard=hh&&G.hands[hh.id]?G.hands[hh.id].find(x=>String(x.k)===drag.c.dataset.k)||null:null;showSkill(drag.id)}},450);
+  try{c.setPointerCapture(e.pointerId)}catch(_){}
+});
+$('hand').addEventListener('contextmenu',e=>{if(e.target.closest('.card'))e.preventDefault()});
+$('hand').addEventListener('pointermove',e=>{
+  if(!drag||drag.lp)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.g){
+    if(Math.hypot(dx,dy)<8)return;
+    clearTimeout(drag.t);drag.c.classList.remove('press');
+    const hd=$('hand');if(Math.abs(dx)>Math.abs(dy)&&hd.scrollWidth>hd.clientWidth+2){drag.c.classList.remove('press');drag=null;return}
+    if(drag.off){drag.moved=true;return}
+    const r=drag.c.getBoundingClientRect(),g=drag.c.cloneNode(true);
+    g.classList.add('ghost');g.classList.remove('sel');
+    Object.assign(g.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px'});
+    document.body.appendChild(g);drag.g=g;drag.moved=true;
+    drag.c.classList.add('lift');$('einfo').hidden=true;$('freeTab').hidden=true;
+    G.sel=drag.id;G.selK=drag.c.dataset.k||drag.id;markSel();setMsg([`${drag.s.n}：${HINT[drag.s.t]}`]);
+    zonesFor(drag.s).forEach(z=>z&&z.classList.add('drop'));
+  }
+  if(!drag.g)return;
+  drag.g.style.transform=`translate(${dx}px,${dy}px) rotate(${Math.max(-8,Math.min(8,dx/20))}deg)`;
+  document.querySelectorAll('.over').forEach(z=>z.classList.remove('over'));
+  const d=dropAt(drag.s,e.clientX,e.clientY);if(d)d.zone.classList.add('over');
+});
+$('hand').addEventListener('pointerup',e=>{
+  if(!drag)return;
+  const {s,moved,c,lp,off}=drag;
+  const d=moved&&!off?dropAt(s,e.clientX,e.clientY):null;
+  endDrag();
+  if(lp||(moved&&off)){c.dataset.nc='1';setTimeout(()=>{delete c.dataset.nc},0);return}
+  if(moved){c.dataset.nc='1';setTimeout(()=>{delete c.dataset.nc},0);
+    if(d&&G.phase==='select'){const h=G.queue[G.qi],hd=G.hands[h.id],i=hd.findIndex(x=>String(x.k)===c.dataset.k);const card=i>=0?hd.splice(i,1)[0]:null;choose(h,s,d.tgt,card)}
+    else setMsg([`${s.n}：${HINT[s.t]}`]);
+  }
+});
+$('hand').addEventListener('pointercancel',endDrag);
+function onUnit(id){
+  if(G.phase!=='target')return;
+  const u=all().find(x=>x.id===id);
+  if(u&&validT(u,G.pending.s))choose(G.pending.h,G.pending.s,u);
+}
+$('hand').addEventListener('click',e=>{const c=e.target.closest('.card');if(c&&!c.dataset.nc)onCard(c.dataset.s,c.dataset.k)});
+$('enemies').addEventListener('click',e=>{const c=e.target.closest('[data-u]');if(!c)return;if(G.tap&&useTap(all().find(x=>x.id===+c.dataset.u),true))return;if(G.phase==='target')onUnit(+c.dataset.u);else showInfo(+c.dataset.u)});
+$('stage').addEventListener('click',e=>{if(G&&G.tap&&!e.target.closest('[data-u]')&&!e.target.closest('button'))useTap(null,true)});
+$('einfo').addEventListener('click',e=>{if(e.target.closest('.x'))$('einfo').hidden=true});
+function showSkill(id){
+  const s=cardSkill(id),h=G.queue[G.qi]||G.heroes[0],f=G.foes.find(x=>x.alive)||G.foes[0];
+  const atk=['e1','eall','erand'].includes(s.t),em=elMul(f,s.el);
+  const known=!HIDE_WEAK||!s.el||(f.known||{})[s.el];
+  const rel=!known?'？（当ててみよう）':em===0?'むこう（0倍）':em>1?'じゃくてん（1.5倍）':em<1?'たいせい（0.5倍）':'ふつう';
+  const dmg=PW[s.id]?Math.round(est(h,s)):0;
+  $('einfo').classList.add('skinfo');
+  $('einfo').innerHTML=`<div class="ei-spr">${cardHTML(s,false,G.lpCard?{...G.lpCard,fresh:false,combo:false}:null)}</div><div><h3>${s.n}<button class="btn x">とじる</button></h3><p class="ei-fl">${s.d}</p><dl>
+  <dt>しゅるい</dt><dd>${s.guard?'きほん':CAT[s.c][0]}</dd>
+  <dt>ぞくせい</dt><dd>${s.el?elChip(s.el)+EL[s.el][0]+'ぞくせい':'なし'}</dd>
+  <dt>しょうひMP</dt><dd>${s.mp}（のこり ${h.mp}）${h.mp<s.mp?'<span style="color:#ff8a8a"> たりない</span>':''}</dd>
+  <dt>たいしょう</dt><dd>${TL[s.t]}</dd>
+  <dt>こうどう</dt><dd>${s.pr?'せんせい（先に動く）':'すばやさ順'}</dd>
+  ${atk&&s.el?`<dt>${f.name}へ</dt><dd>${rel}</dd>`:''}
+  ${dmg&&known?`<dt>めやす</dt><dd>約 ${dmg} ダメージ</dd>`:''}
+  ${s.el?`<dt>れんけい</dt><dd>${combosOf(s.el).map(x=>`＋${elChip(x.other)}${x.c.n}（×${x.c.mul}）`).join('<br>')}</dd>`:''}
+  ${G.lpCard&&G.lpCard.link?'<dt>れんけい付き</dt><dd>なかまが 先に 当てていれば 威力1.5倍</dd>':''}
+  <dt>つかいかた</dt><dd>${HINT[s.t]}</dd></dl></div>`;
+  $('einfo').hidden=false;
+}
+function showInfo(id){
+  $('einfo').classList.remove('skinfo');
+  const f=G.foes.find(x=>x.id===id);if(!f)return;
+  const b=FOE[f.key],res=b.res||{};
+  const kn=f.known||{};
+  const by=k=>{const ks=Object.keys(res).filter(e=>res[e]===k);if(!HIDE_WEAK)return ks.map(elChip).join('')||'なし';return ks.filter(e=>kn[e]).map(elChip).join('')||'？'};
+  const st=!f.alive?'たおした':f.hp<=f.mhp*.1?'ひんし（赤）':f.hp<=f.mhp*.3?'よわっている（黄）':'げんき（白）';
+  const moves=b.ai.map(([k])=>typeof k==='number'?S[k]:E[k]);
+  $('einfo').innerHTML=`<div class="ei-spr">${SPR[f.key]}</div><div><h3>${f.name}<button class="btn x">とじる</button></h3><p class="ei-fl">${b.fl}</p>
+  <dl><dt>じゃくてん</dt><dd>${by('w')}</dd><dt>たいせい</dt><dd>${by('r')}</dd><dt>むこう</dt><dd>${by('n')}</dd><dt>ようす</dt><dd>${st}${stsHTML(f)?' '+stsHTML(f):''}</dd>${b.acts>1?'<dt>行動</dt><dd>1ターンに 2回</dd>':''}</dl>
+  <ul>${moves.map(m=>`<li><b>${elChip(m.el)}${m.n}</b><small>${CAT[m.c][0]}・${TL[m.t].replace('敵','相手')}／${m.d}</small></li>`).join('')}</ul></div>`;
+  $('einfo').hidden=false;
+}
+$('party').addEventListener('click',e=>{const c=e.target.closest('[data-u]');if(!c)return;
+  const u=G.heroes.find(h=>h.id===+c.dataset.u);
+  if(G.tap&&useTap(u,false))return;
+  if(G.phase==='select'&&u&&G.queue.indexOf(u)>=0&&G.queue.indexOf(u)<G.qi){backTo(u);return}
+  if(G.phase==='select'&&u&&!u.helper&&u===G.queue[G.qi])openTab(G.tab||'sup');else onUnit(+c.dataset.u)});
+/* えらびなおし：前のキャラを タップすると その選択を取り消して 戻る */
+function backTo(u){
+  const i=G.queue.indexOf(u);if(i<0||i>=G.qi)return;
+  for(let j=G.qi-1;j>=i;j--){const hh=G.queue[j],c=G.choice[hh.id];if(c&&c.card)G.hands[hh.id].push(c.card);delete G.choice[hh.id]}
+  G.qi=i;G.keepTab=false;showSelect();
+}
+/* ---- ほじょ・じゃま タブ（ターンを消費しない） ---- */
+function openTab(cat){if(RAID||!UNLOCK.tabs||G.phase!=='select')return;G.tab=cat;$('einfo').hidden=true;$('freeTab').hidden=false;renderTab()}
+function closeTab(){$('freeTab').hidden=true;if(G.phase==='select')$('handwrap').hidden=false}
+function renderTab(){
+  const h=G.queue[G.qi];
+  $('ftabs').querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('on',b.dataset.tab===G.tab);b.classList.toggle('done',!!h.usedCat[b.dataset.tab]);b.textContent=(b.dataset.tab==='sup'?'ほじょ':'じゃま')+(h.usedCat[b.dataset.tab]?' ✓':'')});
+  const usedNow=!!h.usedCat[G.tab];
+  $('flist').innerHTML=(usedNow?`<p class="fnote">${G.tab==='sup'?'ほじょ':'じゃま'}は このターン もう つかった（1ターンに 1回）</p>`:'')+S.filter(s=>s.c===G.tab).map(s=>{
+    const cd=h.cd[s.id]||0;
+    if(cd>0)return `<div class="fi cdn" style="--c:${CAT[s.c][1]}"><div><b>${elChip(s.el)}${s.n}</b><span class="fmp">MP ${s.mp}・CT ${s.mp}・${TL[s.t]}</span><small>${s.d}</small></div><div class="fb"><span class="cdb">${cd>1?`あと ${cd-1}<br>ターン`:'つぎの<br>ターン'}</span></div></div>`;
+    const dis=h.mp<s.mp||usedNow?'disabled':'';
+    const btns=s.t==='a1'?G.heroes.filter(x=>x.alive).map(x=>`<button class="btn s" data-f="${s.id}" data-t="${x.id}" ${dis}>${x.name}に</button>`).join(''):`<button class="btn s" data-f="${s.id}" ${dis}>つかう</button>`;
+    return `<div class="fi" style="--c:${CAT[s.c][1]}"><div><b>${elChip(s.el)}${s.n}</b><span class="fmp">MP ${s.mp}・CT ${s.mp}・${TL[s.t]}</span><small>${s.d}</small></div><div class="fb">${btns}</div></div>`}).join('');
+}
+$('ftabs').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){G.tab=t.dataset.tab;renderTab()}if(e.target.closest('#fclose'))closeTab()});
+$('flist').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b||b.disabled)return;
+  const s=S[+b.dataset.f],t=b.dataset.t!=null?G.heroes.find(h=>h.id===+b.dataset.t):null;freeUse(s,t)});
+async function freeUse(s,tgt){
+  if(G.phase!=='select')return;
+  const h=G.queue[G.qi];if(h.mp<s.mp||h.usedCat[s.c]||(h.cd[s.id]||0)>0)return;
+  G.phase='free';$('freeTab').hidden=true;$('handwrap').hidden=true;
+  await act({u:h,s,tgt});
+  h.cd[s.id]=s.mp+1;h.usedCat[s.c]=true;  /* クールタイム＝消費MPと同じターン数（使ったターンの残り＋MPターン） */
+  if(await checkEnd())return;
+  await wait(250);
+  G.phase='select';G.keepTab=true;
+  showSelect(true);
+}
+$('ctrl').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)G.ctrl[+b.dataset.i][1]()});
+
+function enemyChoose(f){
+  const list=f.ai.map(([k,w])=>({s:typeof k==='number'?S[k]:E[k],w})).filter(x=>x.s.mp<=f.mp);
+  const hurt=mates(f).filter(x=>x.hp<x.mhp*.45).sort((a,b)=>a.hp/a.mhp-b.hp/b.mhp)[0];
+  const hs=list.find(x=>x.s.c==='heal');
+  if(hurt&&hs&&Math.random()<.7)return{s:hs.s,tgt:hurt};
+  const pool=list.filter(x=>x.s.c!=='heal');
+  let r=Math.random()*pool.reduce((a,x)=>a+x.w,0),s=pool[0].s;
+  for(const x of pool){r-=x.w;if(r<=0){s=x.s;break}}
+  return{s,tgt:s.t==='e1'?pick(opp(f)):null};
+}
+const isSpell=n=>/^[ァ-ヶー]+$/.test(n);
+async function act(a){
+  const u=a.u;if(!u.alive)return;
+  if(u.sleep>0){u.sleep--;update();await say(`${u.name}は ねむっている。`);if(!u.sleep){update();await say(`${u.name}は めをさました！`)}return}
+  if(u.stun){u.stun=false;update();await say(`${u.name}は みが すくんで うごけない！`);return}
+  if(a.main&&u.astron&&a.s&&!a.s.guard){await say(`${u.name}は かちこちで うごけない！`);return}
+  if(a.ai){const c=enemyChoose(u);a.s=c.s;a.tgt=c.tgt}
+  const s=a.s;if(!s)return;
+  log.length=0;
+  if(s.guard){await s.run(u);return}
+  await say(s.start?s.start(u):s===E.atk?`${u.name}の こうげき！`:isSpell(s.n)?`${u.name}は ${s.n}を となえた！`:`${u.name}の ${s.n}！`,500);
+  if(!u.auto&&u.mp<s.mp){await say('MPが たりない！');return}
+  if(!u.auto)u.mp-=s.mp;update();
+  let T;
+  if(s.t==='e1'){
+    const o=opp(u);if(!o.length)return;
+    T=a.tgt&&a.tgt.alive?a.tgt:pick(o);
+    if(u.side==='e'){const cv=G.heroes.find(h=>h.alive&&h.cover&&h!==T);if(cv){await say(`${cv.name}が ${T.name}を かばった！`,500);T=cv}}
+  }else if(s.t==='eall')T=opp(u);
+  else if(s.t==='a1'){T=a.tgt||u;if(!T.alive){await say('なにも おこらなかった。');return}}
+  else if(s.t==='aall')T=mates(u);
+  else if(s.t==='self')T=u;
+  else if(s.t==='dead')T=a.tgt;
+  if(s.c==='phys'&&u.charge&&s.id!==10){u.cm=2;u.charge=false}
+  u.el=s.el;u.link=!!(a.card&&a.card.link);u.linkOn=false;
+  await s.run(u,T);
+  u.cm=1;u.el=null;u.link=u.linkOn=false;update();
+}
+async function raidTurn(){
+  G.phase='run';$('handwrap').hidden=true;$('einfo').hidden=true;document.querySelector('.game').classList.add('fight');
+  const h=G.heroes[0],c=G.choice[h.id],f=G.foes[0];
+  if(c&&c.s.guard)h.guard=true;
+  h.raidGuard=!!(c&&c.s.guard);
+  const before=f.hp;
+  if(c)await act({u:h,s:c.s,tgt:c.tgt||f,main:true,card:c.card});
+  const dealt=Math.max(0,Math.round(before-f.hp));
+  /* みんなのボスなので ここでは たおれない */
+  f.hp=f.mhp;f.alive=true;f.mark=null;f.hitBy=[];
+  if(!h.alive){h.alive=true;h.hp=Math.round(h.mhp/2)}
+  update();
+  const sk=c&&c.s;
+  const kind=!sk?'attack':sk.guard?'guard':sk.c==='heal'?'heal':sk.id===10?'charge':'attack';
+  toGame({type:'rsb:raid-pick',skill:sk?sk.n:'',kind,damage:dealt});
+  await endTurn();
+  G.phase='raidwait';
+  setMsg([dealt?`${dealt}の ダメージを おくった！ ステージを 見てね`:'こうどうを おくった！ ステージを 見てね']);
+}
+async function runTurn(){
+  if(RAID)return raidTurn();
+  G.phase='run';$('handwrap').hidden=true;$('einfo').hidden=true;document.querySelector('.game').classList.add('fight');
+  const acts=[];
+  for(const h of G.heroes)if(h.autoPick&&h.alive&&!h.sleep)G.choice[h.id]=helperPick(h);
+  for(const h of G.heroes)if(h.alive){const c=G.choice[h.id];if(c&&c.s.guard)h.guard=true;acts.push({u:h,s:c?c.s:null,tgt:c?c.tgt:null,main:true,card:c?c.card:null})}
+  for(const f of G.foes)if(f.alive)for(let i=0;i<f.acts;i++)acts.push({u:f,ai:true});
+  for(const a of acts)a.k=(a.s?a.s.pr:0)*1000+eff(a.u,'spd')*R(.75,1.25);
+  acts.sort((x,y)=>y.k-x.k);
+  update();
+  $('order').innerHTML='<span class="lbl">こうどうじゅん</span>'+acts.map((a,i)=>`<span class="${a.u.side==='e'?'e':''}" data-o="${i}">${a.u.name}</span>`).join('');
+  for(let i=0;i<acts.length;i++){
+    const ch=$('order').querySelector(`[data-o="${i}"]`);if(ch)ch.className+=' now';
+    await act(acts[i]);
+    if(ch)ch.className=ch.className.replace(' now',' done');
+    if(await checkEnd())return;
+  }
+  await endTurn();
+  if(await checkEnd())return;
+  await wait(300);
+  startTurn();
+}
+async function endTurn(){
+  for(const u of all()){
+    if(!u.alive)continue;
+    if(u.poison>0){const d=Math.max(1,Math.min(40,Math.round(u.mhp/12)));u.poison--;u.hp=Math.max(0,u.hp-d);hit(u);pop(u,d,'poi');update();await say(`${u.name}は どくで ${d}の ダメージ！`,500);if(u.hp<=0)await kill(u)}
+    if(u.alive&&u.regen>0){u.regen--;await heal(u,25)}
+  }
+  for(const u of all())u.guard=u.counter=u.cover=u.astron=u.stun=false;
+  for(const h of G.heroes){for(const k in h.cd)if(h.cd[k]>0)h.cd[k]--;h.usedCat={}}
+  for(const k in G.barrier)if(G.barrier[k]>0)G.barrier[k]--;
+  for(const u of all()){u.mark=null;u.hitBy=[]}
+  update();
+}
+async function checkEnd(){
+  if(!G.foes.some(f=>f.alive)){
+    G.phase='end';update();
+    if(G.bi===BATTLES.length-1){
+      await say(`${G.foes[0].name}に しょうり！`,500);await say(`🎉 しょうり！ （${G.turn}ターン）`,0);
+      notify(true);
+      if(!EMBED)setCtrl([['もういちど あそぶ',newGame]]);
+    }else{
+      await say('しょうり！',500);await say('HPと MPが ぜんかいふくした！',0);
+      setCtrl([['つぎの たたかいへ ▶',()=>{for(const h of G.heroes){resetStatus(h);h.alive=true;h.hp=h.mhp;h.mp=h.mmp}G.bi++;startBattle()}]]);
+    }
+    return true;
+  }
+  if(!G.heroes.find(h=>!h.helper).alive){
+    G.phase='end';update();
+    await say(`${G.heroes.find(h=>!h.helper).name}が たおれてしまった…`,0);
+    notify(false);
+    if(!EMBED)setCtrl([['もういちど たたかう',newGame]]);
+    return true;
+  }
+  return false;
+}
+
+/* ---------- 技リスト ---------- */
+$('slTitle').textContent=`技リスト（全${S.length}種）`;
+$('comboList').innerHTML=`<p style="font-size:14px;margin:4px 0 8px;color:#cfd4ff">ふたりが 同じターンに 属性の こうげきを 当てると 発動。先に当てた属性の「しるし」が 敵につき、もう1人が 組み合わせの属性で 当てると れんけい！</p><table><thead><tr><th>組み合わせ</th><th>れんけい</th><th>威力</th><th>追加効果</th></tr></thead><tbody>${Object.entries(COMBO).map(([k,c])=>`<tr><td style="white-space:nowrap">${k.split('+').map(elChip).join('＋')}</td><td>${c.n}</td><td class="n">×${c.mul}</td><td>${c.d}</td></tr>`).join('')}<tr><td>「連」マークの技</td><td>れんけいアタック</td><td class="n">×1.5</td><td>なかまが 先に 当てていれば（配られた こうげき技に ランダムで つく）</td></tr></tbody></table>`;
+$('skillList').innerHTML=`<table><thead><tr><th>#</th><th>技</th><th>種類</th><th>属性</th><th>MP</th><th>対象</th><th>効果</th></tr></thead><tbody>${S.map(s=>`<tr><td class="n">${s.id+1}</td><td>${s.n}</td><td style="white-space:nowrap"><span class="dot" style="background:${CAT[s.c][1]}"></span>${CAT[s.c][0]}</td><td>${elChip(s.el)||'—'}</td><td class="n">${s.mp}</td><td style="white-space:nowrap">${TL[s.t]}${s.pr?'・先':''}</td><td>${s.d}</td></tr>`).join('')}</tbody></table>`;
+
+$('reset').addEventListener('click',()=>{cardSeq=0;newGame()});
+if(EMBED)$('reset').hidden=true;
+/* 早送り ×1 → ×2 → ×3（えらんだ速さは 次から も そのまま） */
+const FF=[1,2,3];
+try{const v=+localStorage.getItem('rsb-speed');if(FF.includes(v))speed=v}catch(_){}
+const ffLabel=()=>{$('ff').textContent='⏩×'+speed};ffLabel();
+$('ff').addEventListener('click',()=>{speed=FF[(FF.indexOf(speed)+1)%FF.length];ffLabel();try{localStorage.setItem('rsb-speed',String(speed))}catch(_){}});
+if(!UNLOCK.combo)$('comboList').closest('details').hidden=true;
+if(RAID)window.addEventListener('message',e=>{
+  if(e.origin!==location.origin||!e.data||!G)return;
+  const d=e.data;
+  if(d.type==='rsb:raid-state'){
+    $('loc').textContent=`ターン${d.turn}　のこり${d.left}秒　HP ${Number(d.hp).toLocaleString()}/${Number(d.max).toLocaleString()}`;
+  }else if(d.type==='rsb:raid-turn'){
+    if(G.phase==='raidwait')startTurn();
+  }else if(d.type==='rsb:raid-hit'){
+    const h=G.heroes[0];
+    const dmg=Math.max(1,Math.ceil(h.mhp*d.percent/100*(d.crit?1.8:1)*(d.guard?.5:1)*(h.raidGuard?.5:1)));
+    h.raidGuard=false;h.hp=Math.max(0,h.hp-dmg);hit(h);pop(h,dmg);
+    if(h.hp<=0){h.hp=Math.round(h.mhp/2);setMsg(['たおれた…けど みんなの せいえんで ふっかつ！'])}
+    else setMsg([`${esc(d.name||'ボス')}の ${d.crit?'ほんきの いちげき':'こうげき'}！ ${dmg}の ダメージ${d.guard?'（みんなで ガード）':''}`]);
+    update();
+  }else if(d.type==='rsb:raid-wait'){
+    setMsg([esc(d.text||'まってね')]);
+  }
+});
+newGame();
+}
+</script>
+</body>
+</html>
