@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import L from "leaflet";
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 import { BOSSES, BossDef, Progress } from "./game-data";
 
 type LatLng = [number, number];
 
 type Monster = BossDef & { position: LatLng };
 
-// Tokyo Station area (fallback when GPS is unavailable)
-const DEMO_POSITION: LatLng = [35.681236, 139.767125];
+// Fixed map centre (Tokyo Station area); the game does not use the device location
+const MAP_CENTER: LatLng = [35.681236, 139.767125];
 
 // Map offsets for each boss around the player
 const BOSS_OFFSETS: Record<string, [number, number]> = {
@@ -30,16 +30,6 @@ function emojiIcon(emoji: string, className: string, label?: string) {
   });
 }
 
-function Recenter({ position }: { position: LatLng }) {
-  const map = useMap();
-  useEffect(() => {
-    map.setView(position);
-  }, [map, position]);
-  return null;
-}
-
-type GpsState = "loading" | "ok" | "demo";
-
 type Props = {
   progress: Progress;
   onCodeword: () => void;
@@ -49,23 +39,7 @@ type Props = {
 // View-only map: shows where the mini-bosses are. Battles start from the venue 合言葉.
 export default function Explore({ progress, onCodeword, onHome }: Props) {
   const nickname = progress.nickname;
-  const [position, setPosition] = useState<LatLng>(DEMO_POSITION);
-  const [gps, setGps] = useState<GpsState>("loading");
-
-  useEffect(() => {
-    if (!navigator.geolocation) {
-      setGps("demo");
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setPosition([pos.coords.latitude, pos.coords.longitude]);
-        setGps("ok");
-      },
-      () => setGps("demo"),
-      { enableHighAccuracy: true, timeout: 8000 }
-    );
-  }, []);
+  const position = MAP_CENTER;
 
   const monsters = useMemo<Monster[]>(
     () =>
@@ -93,11 +67,9 @@ export default function Explore({ progress, onCodeword, onHome }: Props) {
           <span className="player-avatar" aria-hidden="true">🧑</span>
           <div className="player-details">
             <strong>{nickname}</strong>
-            <span className={`gps-status gps-${gps}`}>
+            <span className="gps-status gps-ok">
               <span className="status-dot" />
-              {gps === "loading" && "現在地を取得中"}
-              {gps === "ok" && "現在地を取得しました"}
-              {gps === "demo" && "デモ位置でプレイ中"}
+              マップ探索中
             </span>
           </div>
         </div>
@@ -116,7 +88,6 @@ export default function Explore({ progress, onCodeword, onHome }: Props) {
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
             url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
           />
-          <Recenter position={position} />
           <Marker position={position} icon={playerIcon}>
             <Popup>{nickname}（あなた）</Popup>
           </Marker>
