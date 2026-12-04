@@ -15,7 +15,10 @@ import { RsbResult, rsbConfig, rsbSrc } from "./rsb";
 
 // A teacher battle runs in the random-skill battle page (public/battle/random_skill_battle.html)
 // inside an iframe. When it reports the result, this screen shows the rewards.
-const RESULT_DELAY_MS = 1200; // let the final battle message show before the overlay
+// Let the final battle message show before the overlay; a win waits longer so the
+// victory celebration (しょうり！, confetti, the teacher falling over) can play.
+const RESULT_DELAY_MS = 1200;
+const WIN_DELAY_MS = 3500;
 
 export default function Battle({
   monster,
@@ -48,7 +51,7 @@ export default function Battle({
     function onMessage(e: MessageEvent) {
       if (e.origin !== window.location.origin || e.data?.type !== "rsb:end") return;
       const r: RsbResult = { won: !!e.data.won, turns: Number(e.data.turns) || 0 };
-      timer = window.setTimeout(() => setResult((prev) => prev ?? r), RESULT_DELAY_MS);
+      timer = window.setTimeout(() => setResult((prev) => prev ?? r), r.won ? WIN_DELAY_MS : RESULT_DELAY_MS);
     }
     window.addEventListener("message", onMessage);
     return () => {
