@@ -2,35 +2,66 @@
 
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-export type Teacher3DAction = "wave" | "jump" | "spin" | "book";
+type Move = { id: string; label: string };
 
-const ACTIONS: { id: Teacher3DAction; label: string }[] = [
+// Procedural moves, for models without animation clips: parts named head / armL / armR /
+// book get extra motion, other models just jump and spin.
+type ProcAction = "wave" | "jump" | "spin" | "book";
+const PROC_MOVES: Move[] = [
   { id: "wave", label: "👋 あいさつ" },
   { id: "jump", label: "🦘 ジャンプ" },
   { id: "spin", label: "💫 まわる" },
   { id: "book", label: "📖 じゅぎょう" },
 ];
+const DURATION: Record<ProcAction, number> = { wave: 1.6, jump: 0.9, spin: 1.1, book: 1.8 };
 
-const DURATION: Record<Teacher3DAction, number> = { wave: 1.6, jump: 0.9, spin: 1.1, book: 1.8 };
+// Animation clips made in Blender (see teacherClips). "idle" loops; the others are buttons.
+const CLIP_MOVES: Move[] = [
+  { id: "attack", label: "👊 こうげき" },
+  { id: "defend", label: "🛡️ ぼうぎょ" },
+  { id: "special", label: "✨ ひっさつ" },
+  { id: "start", label: "🚀 バトルスタート" },
+  { id: "hit", label: "😵 やられ" },
+  { id: "walk", label: "🚶 あるく" },
+];
+
+// The teacher models are exported from Blender as one timeline with every move on it, and a
+// table of where each move is (scene extras: {"fps":24,"clips":{"idle":[401,592],...}}).
+// Cut that timeline into one clip per move.
+export function teacherClips(gltf: GLTF): Record<string, THREE.AnimationClip> {
+  const out: Record<string, THREE.AnimationClip> = {};
+  let info: { fps: number; clips: Record<string, [number, number]> } | null = null;
+  try {
+    info = JSON.parse(gltf.scene.userData.clips);
+  } catch {
+    return out;
+  }
+  if (!info || !gltf.animations.length) return out;
+  const all = new THREE.AnimationClip("all", -1, gltf.animations.flatMap((a) => a.tracks));
+  for (const [name, [start, end]] of Object.entries(info.clips)) {
+    out[name] = THREE.AnimationUtils.subclip(all, name, start, end, info.fps);
+  }
+  return out;
+}
 
 type Props = {
   url: string;
   hue?: number;
   // Called when the teacher reacts (tap or button), e.g. to play their voice line
-  onAction?: (action: Teacher3DAction) => void;
+  onAction?: (action: string) => void;
 };
 
 // Playable 3D teacher for the 図鑑: drag to turn them, tap them or press a button to make
-// them move. Works with any .glb; parts named head / armL / armR / book (as in the
-// generated models) get extra motion, other models just jump and spin.
+// them move. Teachers modelled in Blender play their own moves; others get simple motions.
 export default function Teacher3D({ url, hue = 230, onAction }: Props) {
   const host = useRef<HTMLDivElement>(null);
-  const play = useRef<(a: Teacher3DAction) => void>(() => {});
+  const play = useRef<(a: string) => void>(() => {});
   const onActionRef = useRef(onAction);
   onActionRef.current = onAction;
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [moves, setMoves] = useState<Move[]>(PROC_MOVES);
 
   useEffect(() => {
     const el = host.current;
@@ -71,23 +102,54 @@ export default function Teacher3D({ url, hue = 230, onAction }: Props) {
     ro.observe(el);
 
     const turn = new THREE.Group(); // drag rotation
-    const pose = new THREE.Group(); // action motion
+    const pose = new THREE.Group(); // procedural motion
     turn.add(pose);
     scene.add(turn);
 
     let parts: { head?: THREE.Object3D; armL?: THREE.Object3D; armR?: THREE.Object3D; book?: THREE.Object3D } = {};
     const rest = new Map<THREE.Object3D, THREE.Euler>();
+
+    // Clip playback: idle loops, a move plays once and then fades back to idle
     let mixer: THREE.AnimationMixer | null = null;
+    let clips: Record<string, THREE.AnimationClip> = {};
+    let idle: THREE.AnimationAction | null = null;
+    let current: THREE.AnimationAction | null = null;
+    let available: Move[] = PROC_MOVES;
 
     new GLTFLoader().load(
       url,
       (gltf) => {
         if (!alive) return;
         const model = gltf.scene;
-        // Same size for every model: 2 units tall, feet on the floor, centered
+        clips = teacherClips(gltf);
+        if (Object.keys(clips).length) {
+          mixer = new THREE.AnimationMixer(model);
+          if (clips.idle) {
+            idle = mixer.clipAction(clips.idle);
+            idle.play();
+          }
+          mixer.update(0); // measure the model in its idle pose, not the bind pose
+          mixer.addEventListener("finished", (e) => {
+            if (e.action !== current) return;
+            current.fadeOut(0.3);
+            idle?.reset().fadeIn(0.3).play();
+            current = null;
+          });
+          available = CLIP_MOVES.filter((m) => clips[m.id]);
+        } else if (gltf.animations.length) {
+          mixer = new THREE.AnimationMixer(model);
+          mixer.clipAction(gltf.animations[0]).play();
+        }
+        model.traverse((o) => {
+          // Animated parts can leave the bounds measured at rest: never cull them
+          if ((o as THREE.Mesh).isMesh) o.frustumCulled = false;
+        });
+        // Same size for every model: 2 units tall (or 2.4 wide, for 大澤先生's wings), feet on
+        // the floor, centered
+        model.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(model);
         const size = box.getSize(new THREE.Vector3());
-        const s = 2 / (size.y || 1);
+        const s = Math.min(2 / (size.y || 1), 2.4 / (size.x || 1));
         model.scale.setScalar(s);
         const c = box.getCenter(new THREE.Vector3());
         model.position.set(-c.x * s, -box.min.y * s, -c.z * s);
@@ -99,22 +161,31 @@ export default function Teacher3D({ url, hue = 230, onAction }: Props) {
           book: model.getObjectByName("book"),
         };
         for (const p of Object.values(parts)) if (p) rest.set(p, p.rotation.clone());
-        if (gltf.animations.length) {
-          mixer = new THREE.AnimationMixer(model);
-          mixer.clipAction(gltf.animations[0]).play();
-        }
+        setMoves(available);
         setStatus("ready");
       },
       undefined,
       () => alive && setStatus("error")
     );
 
-    // Current action
-    let action: Teacher3DAction | null = null;
+    // Current procedural action
+    let action: ProcAction | null = null;
     let actionT = 0;
     play.current = (a) => {
-      action = a;
-      actionT = 0;
+      const clip = clips[a];
+      if (mixer && clip) {
+        const next = mixer.clipAction(clip);
+        next.reset();
+        next.setLoop(THREE.LoopOnce, 1);
+        next.clampWhenFinished = true;
+        next.fadeIn(0.2).play();
+        if (current && current !== next) current.fadeOut(0.2);
+        idle?.fadeOut(0.2);
+        current = next;
+      } else if (a in DURATION) {
+        action = a as ProcAction;
+        actionT = 0;
+      }
       onActionRef.current?.(a);
     };
 
@@ -140,8 +211,7 @@ export default function Teacher3D({ url, hue = 230, onAction }: Props) {
       if (!down) return;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
       if (moved < 8 && performance.now() - down.t < 400) {
-        const pick = ACTIONS[Math.floor(Math.random() * ACTIONS.length)].id;
-        play.current(pick);
+        play.current(available[Math.floor(Math.random() * available.length)].id);
       }
       down = null;
       releasedAt = performance.now();
@@ -167,12 +237,18 @@ export default function Teacher3D({ url, hue = 230, onAction }: Props) {
       if (!down) {
         yaw += spinVel;
         spinVel *= 0.92;
-        if (performance.now() - releasedAt > 1500 || action) {
+        if (performance.now() - releasedAt > 1500 || action || current) {
           const front = Math.round(yaw / (Math.PI * 2)) * Math.PI * 2;
           yaw += (front - yaw) * 0.06;
         }
       }
       turn.rotation.y = yaw;
+
+      // Models with their own idle animation need no procedural idle
+      if (idle) {
+        renderer.render(scene, camera);
+        return;
+      }
 
       // Idle: breathing and a slight arm sway
       let y = Math.sin(t * 2) * 0.015;
@@ -219,6 +295,7 @@ export default function Teacher3D({ url, hue = 230, onAction }: Props) {
       alive = false;
       play.current = () => {};
       renderer.setAnimationLoop(null);
+      mixer?.stopAllAction();
       ro.disconnect();
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);
@@ -228,7 +305,10 @@ export default function Teacher3D({ url, hue = 230, onAction }: Props) {
         if (o instanceof THREE.Mesh) {
           o.geometry.dispose();
           const m = o.material as THREE.Material | THREE.Material[];
-          (Array.isArray(m) ? m : [m]).forEach((x) => x.dispose());
+          (Array.isArray(m) ? m : [m]).forEach((x) => {
+            for (const v of Object.values(x)) if (v instanceof THREE.Texture) v.dispose();
+            x.dispose();
+          });
         }
       });
       renderer.dispose();
@@ -245,7 +325,7 @@ export default function Teacher3D({ url, hue = 230, onAction }: Props) {
       </div>
       <small className="teacher-3d-hint">ドラッグで まわす・タッチで リアクション</small>
       <div className="teacher-3d-actions">
-        {ACTIONS.map((a) => (
+        {moves.map((a) => (
           <button key={a.id} className="btn" disabled={status !== "ready"} onClick={() => play.current(a.id)}>
             {a.label}
           </button>

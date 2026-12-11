@@ -62,6 +62,7 @@ h1{font-size:18px;line-height:1.1;margin:0;white-space:nowrap}
 .einfo{position:absolute;inset:0;z-index:6;overflow-y:auto;border-radius:10px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 12px;align-content:start}
 .einfo[hidden]{display:none}
 .einfo .ei-spr svg{width:100%;height:auto}
+.einfo .ei-spr img{width:100%!important;height:auto!important;border-radius:8px}
 .einfo h3{font-size:17px;font-weight:400;margin:0 0 2px;display:flex;justify-content:space-between;gap:8px;align-items:center}
 .einfo .ei-fl{font-size:13px;color:#cfd4ff;margin:0 0 4px}
 .einfo dl{display:grid;grid-template-columns:5.4em minmax(0,1fr);gap:2px 8px;margin:0 0 6px;font-size:14px}
@@ -270,9 +271,29 @@ function start(THREE,gltf){
     r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');
     g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
   const ADD={map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending};
+  /* Blenderで作った先生：1本の タイムラインに わざが ならんでいるので、わざごとの クリップに 分ける
+     （シーンの extras.clips = {"fps":24,"clips":{"idle":[401,592],"attack":[1,72],...}}） */
+  const model=gltf.scene;
+  const clips=(()=>{const out={};try{const info=JSON.parse(model.userData.clips);
+    const all=new THREE.AnimationClip('all',-1,gltf.animations.flatMap(a=>a.tracks));
+    for(const[n,[s,e]]of Object.entries(info.clips))out[n]=THREE.AnimationUtils.subclip(all,n,s,e,info.fps)}catch(_){}return out})();
+  const hasClips=Object.keys(clips).length>0;
+  const mixer=gltf.animations.length?new THREE.AnimationMixer(model):null;
+  const idle=mixer&&clips.idle?mixer.clipAction(clips.idle):null;
+  if(idle)idle.play();else if(mixer&&!hasClips)mixer.clipAction(gltf.animations[0]).play();
+  if(mixer)mixer.update(0); /* 待機ポーズで 大きさを はかる */
+  let cur=null,dead=false;
+  /* わざを 1回 再生して、おわったら 待機に もどる。maxDur 秒より 長い わざは 早送り（バトルの テンポに あわせる） */
+  const move=(name,maxDur)=>{const c=clips[name];if(!c||!mixer||dead)return false;
+    const a=mixer.clipAction(c);a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;
+    a.timeScale=Math.max(1,c.duration/maxDur);a.fadeIn(.15).play();
+    if(cur&&cur!==a)cur.fadeOut(.15);if(idle)idle.fadeOut(.15);cur=a;return true};
+  if(mixer)mixer.addEventListener('finished',e=>{if(e.action!==cur||dead)return;cur.fadeOut(.3);if(idle)idle.reset().fadeIn(.3).play();cur=null});
+  model.traverse(o=>{if(o.isMesh)o.frustumCulled=false}); /* うごいて はみ出しても 消えないように */
+  model.updateMatrixWorld(true);
   /* 大きさを そろえる：高さ2、足元を y=0、中心を x=z=0 */
-  const model=gltf.scene,box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3());
-  const s=2/(size.y||1);model.scale.setScalar(s);
+  const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3());
+  const s=Math.min(2/(size.y||1),2.6/(size.x||1));model.scale.setScalar(s); /* はねの 大きい先生は 横幅で あわせる */
   const c=box.getCenter(new THREE.Vector3());model.position.set(-c.x*s,-box.min.y*s,-c.z*s);
   const root=new THREE.Group();root.add(model);scene.add(root);
   /* 足もとの やわらかい影 */
@@ -282,8 +303,7 @@ function start(THREE,gltf){
   const aura=new THREE.Sprite(new THREE.SpriteMaterial({...ADD,color:0xff4040,opacity:0}));
   aura.scale.set(1.7,2.3,1);aura.position.set(0,1.05,-.5);scene.add(aura);
   const cam=new THREE.PerspectiveCamera(28,W/H,.1,50);cam.position.set(0,1.1,5.2);cam.lookAt(0,1,0);
-  const mixer=gltf.animations.length?new THREE.AnimationMixer(model):null;
-  if(mixer)mixer.clipAction(gltf.animations[0]).play();
+  move('start',6); /* 登場シーンが ある先生（大澤先生）は さいしょに 再生 */
   const part=n=>model.getObjectByName(n),P={head:part('head'),armL:part('armL'),armR:part('armR')};
   const rest=new Map(Object.values(P).filter(Boolean).map(o=>[o,o.rotation.clone()]));
   const rot=(o,x=0,z=0)=>{const r=o&&rest.get(o);if(r)o.rotation.set(r.x+x,r.y,r.z+z)};
@@ -297,9 +317,15 @@ function start(THREE,gltf){
   const HIT=.9,ATK=1.3;
   let hitT=0,atkT=0,downK=0;
   /* ダメージ：属性つきの エフェクト（rsb-hit）。どくなど それ以外の ダメージは 白い火花 */
-  addEventListener('rsb-hit',e=>{const d=e.detail;if(d.side!=='e')return;hitT=HIT;burst(d.el,d.big)});
-  new MutationObserver(()=>{if(canvas.closest('.en.hit')&&hitT<HIT*.5){hitT=HIT;burst(null,false)}}).observe(document.getElementById('enemies'),{subtree:true,attributes:true,attributeFilter:['class']});
-  addEventListener('rsb-foe-act',()=>{atkT=ATK});
+  /* 当たったら（わざの とちゅうで なければ）やられモーション。なければ ぼうぎょ */
+  const flinch=()=>{if(!cur||cur.getClip().name==='idle')clips.hit?move('hit',.9):move('defend',.9)};
+  addEventListener('rsb-hit',e=>{const d=e.detail;if(d.side!=='e')return;hitT=HIT;burst(d.el,d.big);flinch()});
+  new MutationObserver(()=>{if(canvas.closest('.en.hit')&&hitT<HIT*.5){hitT=HIT;burst(null,false);flinch()}}).observe(document.getElementById('enemies'),{subtree:true,attributes:true,attributeFilter:['class']});
+  /* 先生の番：こうげき・わざ（ひっさつ）・ぼうぎょ。クリップが なければ 手づくりの こうげきモーション */
+  addEventListener('rsb-foe-act',e=>{const kind=(e.detail&&e.detail.kind)||'attack';
+    if(kind==='defend'){move('defend',1.2);return}
+    if(!(kind==='special'&&move('special',2.6)))move('attack',1.6);
+    atkT=ATK});
   /* 当たったとき 赤く光らせる */
   const mats=[];model.traverse(o=>{if(o.isMesh){o.material=o.material.clone();if(o.material.emissive)mats.push(o.material)}});
   /* 当たったとき：光る火花 ＋ 衝撃の輪 ＋ 一瞬の白いフラッシュ */
@@ -357,14 +383,15 @@ function start(THREE,gltf){
     const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
     if(mixer)mixer.update(dt);
     hitT=Math.max(0,hitT-dt);atkT=Math.max(0,atkT-dt);
-    const dead=!!canvas.closest('.en.dead');downK=Math.min(1,Math.max(0,downK+(dead?dt/1.2:-dt*3)));
+    dead=!!canvas.closest('.en.dead');downK=Math.min(1,Math.max(0,downK+(dead?dt/1.2:-dt*3)));
     /* こうげき 3段階：ため(0-.35) → ふみこみ(.35-.6) → もどる(.6-1) */
     const k=atkT>0?1-atkT/ATK:0;
-    const wind=k<.35?ease(k/.35):k<.6?1-ease((k-.35)/.25):0;
-    const lunge=k<.35?0:k<.6?ease((k-.35)/.25):k<1?1-ease((k-.6)/.4):0;
+    /* クリップで 体が うごく先生は、手づくりの ふみこみを ひかえめに */
+    const pk=hasClips?.35:1;
+    const wind=(k<.35?ease(k/.35):k<.6?1-ease((k-.35)/.25):0)*pk;
+    const lunge=(k<.35?0:k<.6?ease((k-.35)/.25):k<1?1-ease((k-.6)/.4):0)*pk;
     const swing=k<.35?-wind:lunge; /* 腕：うしろに ためて → 前へ ふる */
-    const so=k>.4&&k<.7?Math.sin((k-.4)/.3*Math.PI):0;
-    slashCore.material.opacity=so;slashGlow.material.opacity=so*.55;
+    const so=k>.4&&k<.7?Math.sin((k-.4)/.3*Math.PI):0;    slashCore.material.opacity=so;slashGlow.material.opacity=so*.55;
     slash.rotation.z=-.4-(k-.4)*2.2;slash.scale.setScalar(.9+so*.2);
     aura.material.opacity=(wind*.8+lunge*.35)*(.85+Math.sin(t*20)*.15);
     aura.scale.set(1.7+wind*.25,2.3+wind*.25,1);
@@ -372,8 +399,8 @@ function start(THREE,gltf){
     const h=hitT/HIT,shake=h>.4?Math.sin(t*60)*.06*h:0;
     const red=h>0?Math.max(0,Math.sin(h*Math.PI*3))*.55*h:0;
     for(const m of mats)m.emissive.setRGB(red,red*.1,red*.1);
-    root.rotation.y=Math.sin(t*.8)*.3;
-    root.rotation.x=-ease(h)*.55+lunge*.3-wind*.15-ease(downK)*1.45;
+    root.rotation.y=Math.sin(t*.8)*(hasClips?.15:.3);
+    root.rotation.x=-ease(h)*(hasClips?.25:.55)+lunge*.3-wind*.15-ease(downK)*1.45;
     root.position.x=shake;
     root.position.z=lunge*.8-wind*.25-h*.3;
     root.position.y=Math.sin(t*2)*.03+lunge*.12;
@@ -1026,8 +1053,10 @@ async function act(a){
   if(a.ai){const c=enemyChoose(u);a.s=c.s;a.tgt=c.tgt}
   const s=a.s;if(!s)return;
   log.length=0;
-  if(s.guard){await s.run(u);return}
-  if(u.side==='e')window.dispatchEvent(new Event('rsb-foe-act')); /* 3Dモデルの こうげきモーション */
+  /* 3Dモデルの モーション（kind：attack ふつうの こうげき / special わざ・じゅもん / defend ぼうぎょ） */
+  const foeAct=kind=>{if(u.side==='e')window.dispatchEvent(new CustomEvent('rsb-foe-act',{detail:{kind}}))};
+  if(s.guard){foeAct('defend');await s.run(u);return}
+  foeAct(s===E.atk?'attack':'special');
   await say(s.start?s.start(u):s===E.atk?`${u.name}の こうげき！`:isSpell(s.n)?`${u.name}は ${s.n}を となえた！`:`${u.name}の ${s.n}！`,500);
   if(!u.auto&&u.mp<s.mp){await say('MPが たりない！');return}
   if(!u.auto)u.mp-=s.mp;update();

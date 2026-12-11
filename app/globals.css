@@ -4903,32 +4903,7 @@ body,
   width: min(100%, 360px);
 }
 
-/* 図鑑: playable 3D teacher (teacher-3d.tsx). --h = teacher hue */
-.dex-view-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
-  background: #edf1ff;
-}
-
-.dex-view-tabs button {
-  flex: 1;
-  padding: 8px 0;
-  border: none;
-  border-radius: 999px;
-  background: none;
-  color: #4a5a80;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.dex-view-tabs button[aria-selected="true"] {
-  background: #fff;
-  color: #1c2945;
-  box-shadow: 0 1px 4px #1c294533;
-}
-
+/* Playable 3D teacher (teacher-3d.tsx, not used by the 図鑑 now). --h = teacher hue */
 .teacher-3d {
   display: flex;
   flex-direction: column;
