@@ -6,16 +6,16 @@
 <title>ランダム技バトル</title>
 <base target="_self">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 懐かしいコマンドRPGの、夜の戦闘画面
    IDEA: スマホ縦1画面に収まる 携帯ゲーム機の画面
    PICTURE: 夜の草原に立つ魔物たち（SVGスプライト）
-   COLOUR and TYPE: 濃紺の空・深緑の地面・白枠の黒窓／カードは種類ごとの色。DotGothic16
+   COLOUR and TYPE: 濃紺の空・深緑の地面・白枠の黒窓／カードは種類ごとの色。文字は ポップな Mochiy Pop One
    LAYOUT: 戦闘画面＋メッセージ → パーティ2人 → 手札3列×2（すべて1画面） */
 :root{color-scheme:dark;--bg:#080a16;--ink:#fff;--gold:#ffd84a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "DotGothic16","Hiragino Kaku Gothic ProN",sans-serif;overflow-x:clip;position:relative;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Mochiy Pop One","Hiragino Kaku Gothic ProN",sans-serif;font-synthesis:none;overflow-x:clip;position:relative;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
   background:radial-gradient(120% 50% at 50% 0,#2a1f5a88,transparent 70%),radial-gradient(90% 40% at 50% 100%,#1b3a6a55,transparent 70%),var(--bg);background-attachment:fixed}
 button{font:inherit;color:inherit;cursor:pointer}
 .game{max-width:520px;margin:0 auto;padding:8px 10px 24px;display:flex;flex-direction:column;gap:6px}
@@ -76,7 +76,10 @@ h1{font-size:18px;line-height:1.1;margin:0;white-space:nowrap}
 .pw .pn{display:flex;justify-content:space-between;align-items:baseline;gap:4px;font-size:15px;border-bottom:2px solid #fff;margin-bottom:3px;white-space:nowrap}
 .pw .pn small{font-size:13px;color:#cfd4ff}
 .pw .hm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.pw .hm b{font-weight:400;font-size:14px}
+/* ポップ文字は 横に広いので HP と MP が ぶつからないように：ラベルを 小さく、HP の 列を すこし広く */
+.pw .hm{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}
+.pw .hm>span{font-size:11px}
+.pw .hm b{font-weight:400;font-size:12px}
 .gb{height:4px;background:#333;border-radius:3px;overflow:hidden;margin:1px 0 3px}
 .gb i{display:block;height:100%;transition:width .3s}
 .hpb i{background:#58e06a}.mpb i{background:#5aa8ff}
@@ -204,6 +207,9 @@ html,body{overflow-anchor:none}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{border-bottom:1px solid #2a2e50;padding:4px 6px;text-align:left;vertical-align:top}
 td.n{text-align:right;white-space:nowrap}
+/* 技リスト：技の名前は 1行のまま、効果は 読める はばで 折り返す（入りきらなければ 横に スクロール） */
+#skillList td:nth-child(2){white-space:nowrap}
+#skillList td:last-child{min-width:10em}
 .dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
 #fx{position:absolute;top:0;left:0;width:0;height:0;pointer-events:none}
 .pop{position:absolute;transform:translate(-50%,0);font-size:24px;color:#fff;text-shadow:0 0 3px #000,0 2px 0 #000;animation:rise .95s ease-out forwards;white-space:nowrap;z-index:5}
