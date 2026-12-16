@@ -485,12 +485,14 @@ function DexTab({ progress }: { progress: Progress }) {
               <button className="dex-card" onClick={() => speak(open.voice)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={open.card} alt={`${open.name}の図鑑カード`} />
-                <small>タッチでボイス 🔊</small>
               </button>
             ) : (
-              <button className="dex-portrait" onClick={() => speak(open.voice)}>
+              <button
+                className="dex-portrait"
+                aria-label={`${open.name}のボイス`}
+                onClick={() => speak(open.voice)}
+              >
                 <span aria-hidden="true">{open.emoji}</span>
-                <small>タッチでボイス 🔊</small>
               </button>
             )}
             {/* With a card image, show only the card; the text fallback lists the details */}

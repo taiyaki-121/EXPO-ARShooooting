@@ -1790,11 +1790,6 @@ body {
   font-size: 4rem;
 }
 
-.dex-portrait small {
-  color: #4a70f5;
-  font-weight: 700;
-}
-
 .modal .dex-voice {
   color: #1c2945;
   font-weight: 700;
@@ -4334,11 +4329,6 @@ body,
   max-height: 78vh;
   object-fit: contain;
   border-radius: 12px;
-}
-
-.dex-card small {
-  color: var(--neon-cyan, #4a70f5);
-  font-weight: 700;
 }
 
 /* 図鑑 tiles (home.tsx DexTab). --h = teacher hue from BossDef.hue */
