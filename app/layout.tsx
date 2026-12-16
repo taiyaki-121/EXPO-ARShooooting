@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
 export const metadata: Metadata = {
-  title: "AR shooting",
+  title: "ティーチャークエスト",
   description:
     "GPS マップ AR モンスターゲームのプロトタイプ",
 };

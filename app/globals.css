@@ -537,13 +537,14 @@ body {
   box-shadow: 0 0 0 4px rgba(54, 184, 121, 0.13);
 }
 
+/* The game name on two lines: ティーチャー / クエスト */
 .event-panel h1 {
   margin: 24px 0 12px;
   color: #182440;
   font-size: clamp(3rem, 7vw, 5.4rem);
   font-weight: 950;
-  letter-spacing: -0.07em;
-  line-height: 0.92;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
   white-space: nowrap;
 }
 
@@ -721,6 +722,7 @@ body {
 .map-brand strong {
   font-size: 0.84rem;
   letter-spacing: 0.02em;
+  word-break: keep-all; /* on a narrow phone it wraps only between ティーチャー and クエスト */
 }
 
 .map-brand div > span,
@@ -2383,26 +2385,34 @@ body,
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start; /* phones: the game name on the left, マップ on the right */
   padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 8px;
+}
+
+@media (min-width: 560px) {
+  .home2-top {
+    justify-content: center; /* room to center it above the content */
+  }
 }
 
 .home2-logo {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 22px;
+  gap: 8px;
+  padding: 12px 18px;
   border: 2px solid rgba(255, 255, 255, 0.35);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.12);
   box-shadow: 0 8px 24px rgba(10, 6, 50, 0.35);
 }
 
+/* ティーチャークエスト fits beside the マップ button down to a 320px-wide phone */
 .home2-logo strong {
   color: #fff;
-  font-size: 1.35rem;
+  font-size: clamp(0.9rem, 4.7vw, 1.25rem);
   font-weight: 950;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .home2-logo strong span {

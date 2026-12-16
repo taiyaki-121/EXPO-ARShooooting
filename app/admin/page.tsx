@@ -131,7 +131,7 @@ export default function AdminPage() {
           <div>
             <span className="admin-badge">🛡️ STAFF ONLY</span>
             <h1>
-              AR シューティング
+              ティーチャークエスト
               <span>管理パネル</span>
             </h1>
           </div>
