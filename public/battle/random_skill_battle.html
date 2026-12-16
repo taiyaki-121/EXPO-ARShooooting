@@ -520,6 +520,7 @@ function hit(u){const el=$('u'+u.id);if(!el)return;el.classList.remove('hit');vo
 function replay(el,c){el.classList.remove(c);void el.offsetWidth;el.classList.add(c)}
 function hitFx(t,el,big){
   window.dispatchEvent(new CustomEvent('rsb-hit',{detail:{side:t.side,el:el||null,big}}));
+  sfx('hit');
   const st=$('stage');if(big)replay(st,'shk');if(t.side==='p')replay(st,'hurt');
 }
 
@@ -695,6 +696,8 @@ const HB=[
 const RAID=!!(CFG&&CFG.raid);
 if(RAID)HB.splice(1);
 const toGame=m=>window.parent.postMessage(m,location.origin);
+/* 効果音は ゲームの ページが ならす（app/sound.ts）：turn＝自分のターン・hit＝打撃音・decide＝決定音・win＝しょうり */
+const sfx=name=>{if(EMBED&&window.parent!==window)toGame({type:'rsb:sfx',name})};
 /* バトルの結果を ゲームに知らせる */
 const notify=(won)=>{if(EMBED&&window.parent!==window)window.parent.postMessage({type:'rsb:end',won,turns:G.turn},location.origin)};
 /* 威力の目安（お助けキャラの自動選択用）: [ぶつり/じゅもん, 威力, 回数, 全体] */
@@ -835,6 +838,7 @@ function startTurn(){
   G.queue=G.heroes.filter(h=>h.alive&&!h.sleep&&!h.autoPick);G.qi=0;
   $('order').innerHTML='';
   if(!G.queue.length){update();runTurn();return}
+  sfx('turn');
   showSelect();
 }
 function showSelect(){
@@ -872,7 +876,7 @@ function renderHand(){
 }
 $('htabs').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||b.disabled||G.phase!=='select')return;clearTap();G.htab=b.dataset.h;renderHand()});
 function markSel(){$('hand').querySelectorAll('.card').forEach(c=>c.classList.toggle('sel',(c.dataset.k||c.dataset.s)===String(G.selK)))}
-function choose(h,s,t,card){G.choice[h.id]={s,tgt:t,card};G.pending=null;G.qi++;if(G.qi>=G.queue.length)runTurn();else showSelect()}
+function choose(h,s,t,card){sfx('decide');G.choice[h.id]={s,tgt:t,card};G.pending=null;G.qi++;if(G.qi>=G.queue.length)runTurn();else showSelect()}
 const cardSkill=id=>id==='g'?GUARD:S[+id];
 const HINT0='じぶんを タップで ほじょ・じゃま';
 const HINT={e1:'敵へ ドラッグで はつどう',eall:'敵へ ドラッグで はつどう',erand:'敵へ ドラッグで はつどう',a1:'仲間へ ドラッグで はつどう',dead:'倒れた仲間へ ドラッグ',self:'敵画面か 自分へ ドラッグ',aall:'敵画面か 仲間へ ドラッグ'};
@@ -1159,6 +1163,7 @@ function celebrate(){
   let h='<div class="ray"></div><div class="wt">しょうり！</div>';
   for(let i=0;i<46;i++)h+=`<i style="left:${Math.random()*100}%;background:${C[i%C.length]};--dx:${Math.round((Math.random()-.5)*120)}px;--r:${Math.round(360+Math.random()*720)}deg;animation-duration:${(1.8+Math.random()*1.6).toFixed(2)}s;animation-delay:${(i<26?Math.random()*.6:.8+Math.random()*1.8).toFixed(2)}s"></i>`;
   fx.innerHTML=h;st.appendChild(fx);
+  sfx('win'); /* 「しょうり！」が 出たら BGMを 止めて しょうりの 曲 */
 }
 async function checkEnd(){
   if(!G.foes.some(f=>f.alive)){

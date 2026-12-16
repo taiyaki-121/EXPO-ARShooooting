@@ -4851,12 +4851,20 @@ body,
   background: #080a16;
 }
 
-.rsb-escape {
+/* にげる and the 🔊 / 🔇 button, bottom right over the battle */
+.rsb-corner {
   position: absolute;
   z-index: 5;
   right: 10px;
   bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  gap: 8px;
   opacity: 0.8;
+}
+
+.sound-btn {
+  min-width: 44px;
+  padding-inline: 10px;
 }
 
 .rsb-screen .result-overlay {

@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { checkStaffKey } from "../event-phase";
 import { MOVES } from "../moves";
+import { useLoopMusic } from "../sound";
+import SoundButton from "../sound-button";
 import {
   RAID_BOSSES,
   RaidAction,
@@ -135,6 +137,8 @@ function Stage({ staffKey }: { staffKey: string }) {
   const r = state?.last_result ?? {};
   const pct = state?.max_hp ? (state.hp / state.max_hp) * 100 : 0;
   const live = state && state.status !== "idle" && boss;
+  // 待機画面の BGM: loops while the waiting screen is up, stops when the raid starts
+  useLoopMusic("standby", !live);
 
   return (
     <main className="stage-screen">
@@ -247,6 +251,10 @@ function Stage({ staffKey }: { staffKey: string }) {
           <button className="btn" disabled={busy} onClick={() => run(() => raidSetStatus(staffKey, "idle"))}>
             ⏹ 待機画面へ
           </button>
+          <label>
+            BGM
+            <SoundButton />
+          </label>
         </div>
         <p className="stage-hint">
           目安HP: 参加人数 × 60 × ターン数（例: 100人で10ターンなら60000）。このタブがターンを進めるので、ステージ画面は1つだけ開いてください。

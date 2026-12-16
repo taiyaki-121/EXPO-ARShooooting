@@ -15,6 +15,7 @@ import {
   useRaidState,
 } from "./raid";
 import { rsbRaidConfig, rsbSrc } from "./rsb";
+import { useRsbSfx } from "./sound";
 
 type Props = {
   progress: Progress;
@@ -36,6 +37,9 @@ export default function RaidScreen({ progress, stats, update }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const lastTurn = useRef<string | null>(null);
   const lastHit = useRef<string | null>(null);
+  // The battle's effects (自分のターン・決定音・打撃音). No music on the phones here: the stage
+  // plays it for the whole room
+  useRsbSfx();
 
   const boss = state ? raidBoss(state.boss_id) : undefined;
   const turnKey = state ? `${state.boss_id}:${state.turn}` : "";
