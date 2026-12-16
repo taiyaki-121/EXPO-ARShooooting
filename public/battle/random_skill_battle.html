@@ -236,6 +236,7 @@ td.n{text-align:right;white-space:nowrap}
 @media(min-height:780px) and (min-width:420px){.stage{--sh:400px}.card{min-height:92px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 .spr canvas.m3d{display:block;height:100%;width:auto;filter:drop-shadow(0 5px 3px #0007)}
+.spr:has(canvas.m3d){height:calc(var(--sh) - 40px)!important} /* 3Dの先生は ステージの 高さいっぱい（下の 名前の ぶんだけ あける） */
 .en.hit .spr:has(canvas.m3d){animation:none} /* 3Dは 点滅の代わりに 赤く光る */
 .en.dead:has(canvas.m3d){opacity:1;transform:none} /* 3Dの先生は 消えずに たおれたまま */
 /* しょうりの 演出：紙ふぶき ＋ 大きな文字 */
@@ -513,7 +514,8 @@ const eff=(u,k)=>u[k]*M[u.st[k]+2];
 const log=[];
 const showLog=()=>{$('msg').innerHTML=`<div>${log.length?log[log.length-1]:''}</div>`};
 function setMsg(lines){log.length=0;log.push(...lines);showLog()}
-async function say(t,ms=650){log.push(t);while(log.length>5)log.shift();showLog();await wait(ms)}
+const MSG_SLOW=1.8; /* メッセージの表示時間の倍率（大きいほどゆっくり。⏩で さらに速くできる） */
+async function say(t,ms=650){log.push(t);while(log.length>5)log.shift();showLog();await wait(ms*MSG_SLOW)}
 function pop(u,txt,cls=''){const el=$('u'+u.id);if(!el)return;const r=el.getBoundingClientRect();const p=document.createElement('div');p.className='pop '+cls;p.textContent=txt;p.style.left=(r.left+r.width/2+scrollX)+'px';p.style.top=(r.top+r.height*.3+scrollY)+'px';$('fx').appendChild(p);setTimeout(()=>p.remove(),1000)}
 function hit(u){const el=$('u'+u.id);if(!el)return;el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}
 /* ダメージの 演出（見た目だけ）：3Dの先生に 属性の色の エフェクト、つよい一撃は 画面が ゆれる、自分が うけたら 赤く光る */
