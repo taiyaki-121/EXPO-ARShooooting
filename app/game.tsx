@@ -11,6 +11,7 @@ import RaidScreen from "./raid-screen";
 import { BossDef, TITLES, needsStarterGear, parseCode, titleName } from "./game-data";
 import Home from "./home";
 import { applyWin, chooseStarterGear, computeStats, markSeen, useProgress } from "./progress";
+import { useButtonSfx, useLoopMusic } from "./sound";
 import StarterGear from "./starter-gear";
 
 type Screen =
@@ -61,6 +62,11 @@ export default function Game() {
       handleQr(pendingQr);
     }
   }, [progress, pendingQr]);
+
+  // Sound: 待機画面 music on every screen except a battle (it has its own music) and the
+  // stage raid (the stage plays music for the room); 決定音 on button taps
+  useLoopMusic("home", screen.name !== "battle" && phase !== "final");
+  useButtonSfx();
 
   if (!progress) {
     return <Entry onJoin={start} />;

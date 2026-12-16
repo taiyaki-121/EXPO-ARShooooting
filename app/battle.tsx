@@ -12,6 +12,8 @@ import {
 } from "./game-data";
 import { Drops, rollDrops } from "./progress";
 import { RsbResult, rsbConfig, rsbSrc } from "./rsb";
+import { playBgm, playSfx, stopBgm, useRsbSfx } from "./sound";
+import SoundButton from "./sound-button";
 
 // A teacher battle runs in the random-skill battle page (public/battle/random_skill_battle.html)
 // inside an iframe. When it reports the result, this screen shows the rewards.
@@ -46,11 +48,23 @@ export default function Battle({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const src = useMemo(() => rsbSrc(rsbConfig(monster, stats, nickname, progress)), [monster.id]);
 
+  // Sounds: the battle music from the start of each try, the battle's effects (a win stops
+  // the music for win.mp3 when 「しょうり！」 appears), and 死亡時 when it's lost
+  useRsbSfx();
+  useEffect(() => {
+    playBgm("battle");
+    return () => stopBgm();
+  }, [attempt]);
+
   useEffect(() => {
     let timer: number | undefined;
     function onMessage(e: MessageEvent) {
       if (e.origin !== window.location.origin || e.data?.type !== "rsb:end") return;
       const r: RsbResult = { won: !!e.data.won, turns: Number(e.data.turns) || 0 };
+      if (!r.won) {
+        stopBgm(0.3);
+        playSfx("lose");
+      }
       timer = window.setTimeout(() => setResult((prev) => prev ?? r), r.won ? WIN_DELAY_MS : RESULT_DELAY_MS);
     }
     window.addEventListener("message", onMessage);
@@ -79,9 +93,19 @@ export default function Battle({
         title={`${monster.name}とのバトル`}
       />
       {!result && (
-        <button className="btn small rsb-escape" onClick={() => onFinish(null)}>
-          にげる
-        </button>
+        <div className="rsb-corner">
+          <SoundButton />
+          <button
+            className="btn small rsb-escape"
+            data-sfx="none"
+            onClick={() => {
+              playSfx("escape");
+              onFinish(null);
+            }}
+          >
+            にげる
+          </button>
+        </div>
       )}
 
       {result && (
