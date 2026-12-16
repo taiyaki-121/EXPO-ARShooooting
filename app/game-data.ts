@@ -60,12 +60,13 @@ export type BossDef = {
   description: string;
   voice: string;
   skill: { name: string; description: string; boostPerLevel: Partial<Stats> };
-  // Optional art in public/: a transparent sprite shown in battle (used when there's no
-  // 3D model) and a finished 図鑑 card shown in the 図鑑 detail view.
+  // Optional art in public/: the teacher's face from their 図鑑 card (home board, 図鑑 tile,
+  // battle info, and the battle sprite when there's no 3D model) and the finished 図鑑 card
+  // shown in the 図鑑 detail view. Without a picture the emoji is shown.
   image?: string;
   card?: string;
-  // 3D model (.glb) in public/models/: a 3D view you can play with in the 図鑑, and the
-  // teacher in battle instead of the photo.
+  // 3D model (.glb) in public/models/, built from model/ by scripts/build-models.mjs: the
+  // teacher in battle. (The 図鑑 shows only the card.)
   model?: string;
   // Theme colour (hue 0-360) for the 図鑑 tile; matches the teacher's card.
   hue?: number;
@@ -115,6 +116,7 @@ export const BOSSES: BossDef[] = [
     skill: { name: "全力ダッシュ", description: "すばやさが上がる", boostPerLevel: { speed: 2 } },
     image: "/teachers/osawa.png",
     card: "/teachers/osawa-card.png",
+    model: "/models/osawa.glb",
     hue: 48,
   },
   {
@@ -133,6 +135,7 @@ export const BOSSES: BossDef[] = [
     skill: { name: "弱点分析", description: "攻撃力が上がる", boostPerLevel: { attack: 3 } },
     image: "/teachers/yagi.png",
     card: "/teachers/yagi-card.png",
+    model: "/models/yagi.glb",
     hue: 145,
   },
   {
@@ -151,6 +154,7 @@ export const BOSSES: BossDef[] = [
     skill: { name: "やりくり上手", description: "ゴールドとレア率が上がる", boostPerLevel: { goldBonus: 10, rareBonus: 10 } },
     image: "/teachers/ohashi.png",
     card: "/teachers/ohashi-card.png",
+    model: "/models/ohashi.glb",
     hue: 325,
   },
   {

@@ -24,6 +24,22 @@ const TEACHER_ELEMENTS: Record<string, { res: Partial<Record<El, Res>>; spell: n
 
 const DEFAULT_ELEMENTS = { res: { thunder: "w", fire: "r" } as Partial<Record<El, Res>>, spell: 17 };
 
+// Where each teacher is fought: the room that goes with their 合言葉, drawn in
+// public/battle/rooms/<room>.svg. A teacher not listed is fought in the corridor.
+type Room = { place: string; room?: string };
+const TEACHER_ROOMS: Record<string, Room> = {
+  suzuki: { place: "としょしつ", room: "library" }, // ことのは
+  osawa: { place: "たいいくかん", room: "gym" }, // たいいく
+  yagi: { place: "りかしつ", room: "lab" }, // じっけん
+  ohashi: { place: "かていかしつ", room: "homeec" }, // さいほう
+  shibata: { place: "すうがくの きょうしつ", room: "math" }, // けいさん
+  futamura: { place: "えいごの きょうしつ", room: "english" }, // はろー
+  kano: { place: "ぎじゅつしつ", room: "workshop" }, // はぐるま
+  kato: { place: "ひみつの カフェ", room: "cafe" }, // こーひー
+};
+
+const CORRIDOR: Room = { place: "がっこうの ろうか" };
+
 // A teacher at least this fast acts twice per turn (like the prototype's boss)
 const DOUBLE_ACTION_SPEED = 15;
 
@@ -46,9 +62,11 @@ export function rsbConfig(boss: BossDef, stats: Stats, nickname: string, progres
     lv: skillLevel(progress.defeated[b.id] ?? 0),
     el: SPELL_ELEMENT[(TEACHER_ELEMENTS[b.id] ?? DEFAULT_ELEMENTS).spell],
   }));
+  const { place, room } = TEACHER_ROOMS[boss.id] ?? CORRIDOR;
   return {
     embed: true,
-    place: "がっこうの ろうか",
+    place,
+    room,
     unlock: { combo: wins >= UNLOCK_COMBO_WINS, tabs: wins >= UNLOCK_TABS_WINS },
     autoHelper: true,
     handMax: 8,
@@ -100,6 +118,7 @@ export function rsbRaidConfig(
     ...base,
     raid: true,
     place: "ステージ",
+    room: undefined, // the stage raid keeps the default background
     unlock: { combo: false, tabs: false }, // one card a turn: no combos / support tab
     foe: {
       n: boss.name,

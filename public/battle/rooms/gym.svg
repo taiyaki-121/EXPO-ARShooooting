@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 640" preserveAspectRatio="xMidYMax slice">
+<!-- たいいくかん（大澤先生・たいいく）：バスケの ゴール・ろくぼく・「全力！」の たれまく・ピカピカの 木の ゆか
+     ステージの 下から 352 まで（y=288〜）が いつも見える。上の方（夕方の 高まど）は たたかいで 広がったとき -->
+<defs>
+  <linearGradient id="gym-wall" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#151a30"/><stop offset=".6" stop-color="#2d3756"/><stop offset="1" stop-color="#27304c"/>
+  </linearGradient>
+  <linearGradient id="gym-sky" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#3b2a6e"/><stop offset=".55" stop-color="#c0567a"/><stop offset="1" stop-color="#f2a05a"/>
+  </linearGradient>
+  <linearGradient id="gym-floor" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#8d5a2e"/><stop offset=".35" stop-color="#b47a40"/><stop offset="1" stop-color="#7c4c25"/>
+  </linearGradient>
+  <linearGradient id="gym-panel" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#8a5630"/><stop offset="1" stop-color="#6a3f21"/>
+  </linearGradient>
+  <radialGradient id="gym-sheen" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#ffe3b0" stop-opacity=".35"/><stop offset="1" stop-color="#ffe3b0" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="gym-ball" cx=".35" cy=".3" r=".75">
+    <stop offset="0" stop-color="#ff9a4a"/><stop offset="1" stop-color="#c2481a"/>
+  </radialGradient>
+</defs>
+
+<!-- かべ -->
+<rect width="400" height="480" fill="url(#gym-wall)"/>
+<!-- 高まど（夕方の空） -->
+<g>
+  <rect x="18" y="120" width="96" height="76" fill="url(#gym-sky)"/>
+  <rect x="152" y="120" width="96" height="76" fill="url(#gym-sky)"/>
+  <rect x="286" y="120" width="96" height="76" fill="url(#gym-sky)"/>
+  <path d="M18 120h96v76H18zM66 120v76M18 158h96M152 120h96v76h-96zM200 120v76M152 158h96M286 120h96v76h-96zM334 120v76M286 158h96" fill="none" stroke="#1a1f36" stroke-width="5"/>
+  <path d="M10 198h112M144 198h112M278 198h112" stroke="#3d486c" stroke-width="5"/>
+</g>
+<!-- かべの すじ（はしら） -->
+<path d="M134 200V378M266 200V378" stroke="#222a44" stroke-width="10"/>
+<!-- こしいた（木の かべ） -->
+<rect y="376" width="400" height="104" fill="url(#gym-panel)"/>
+<path d="M0 376h400" stroke="#b07a48" stroke-width="5"/>
+<path d="M25 380v100M50 380v100M75 380v100M100 380v100M125 380v100M150 380v100M175 380v100M200 380v100M225 380v100M250 380v100M275 380v100M300 380v100M325 380v100M350 380v100M375 380v100" stroke="#5a341b" stroke-width="1.5" opacity=".7"/>
+<!-- ろくぼく -->
+<g>
+  <path d="M14 300h8v182h-8zM60 300h8v182h-8zM106 300h8v182h-8z" fill="#c08a52"/>
+  <path d="M14 300h8v4h-8zM60 300h8v4h-8zM106 300h8v4h-8z" fill="#e0b07a"/>
+  <path d="M22 316H106M22 330H106M22 344H106M22 358H106M22 372H106M22 386H106M22 400H106M22 414H106M22 428H106M22 442H106M22 456H106M22 470H106" stroke="#d9a064" stroke-width="3.6"/>
+  <path d="M22 317.2H106M22 331.2H106M22 345.2H106M22 359.2H106M22 373.2H106M22 387.2H106M22 401.2H106M22 415.2H106M22 429.2H106M22 443.2H106M22 457.2H106M22 471.2H106" stroke="#8a5a30" stroke-width="1.2"/>
+</g>
+<!-- バスケットゴール -->
+<g>
+  <path d="M184 200V296M216 200V296M184 222L216 252M216 222L184 252M184 252L216 282M216 252L184 282" stroke="#7c8598" stroke-width="3.4" fill="none"/>
+  <rect x="148" y="294" width="104" height="60" rx="3" fill="#eef2f7" fill-opacity=".92" stroke="#d23a3a" stroke-width="4"/>
+  <rect x="181" y="318" width="38" height="28" fill="none" stroke="#d23a3a" stroke-width="3"/>
+  <path d="M194 354h12v4h-12z" fill="#8a93a8"/>
+  <path d="M180 360l5 26h30l5-26M186 360l4 26M193 360l2 26M200 360v26M207 360l-2 26M214 360l-4 26M182 370h36M184 379h32" stroke="#f4f4f4" stroke-width="1.3" fill="none" opacity=".9"/>
+  <ellipse cx="200" cy="360" rx="21" ry="4.5" fill="none" stroke="#ff6a1a" stroke-width="3.2"/>
+</g>
+<!-- たれまく「全力！」 -->
+<g>
+  <path d="M322 326l18-12 18 12" stroke="#e8d9b0" stroke-width="2" fill="none"/>
+  <rect x="316" y="326" width="48" height="118" rx="3" fill="#c42e3a"/>
+  <rect x="320" y="330" width="40" height="110" rx="2" fill="none" stroke="#ffd84a" stroke-width="2"/>
+  <g font-family="Mochiy Pop One, sans-serif" font-size="28" fill="#fff" text-anchor="middle">
+    <text x="340" y="364">全</text><text x="340" y="398">力</text><text x="340" y="432" fill="#ffd84a">！</text>
+  </g>
+  <path d="M316 444l8 9 8-9 8 9 8-9 8 9 8-9" fill="#c42e3a"/>
+</g>
+<!-- ゆか（ワックスで ピカピカ・コートの 線） -->
+<rect y="480" width="400" height="160" fill="url(#gym-floor)"/>
+<path d="M0 480L-139.1 640M20 480L-105.2 640M40 480L-71.3 640M60 480L-37.4 640M80 480L-3.5 640M100 480L30.4 640M120 480L64.3 640M140 480L98.3 640M160 480L132.2 640M180 480L166.1 640M200 480L200 640M220 480L233.9 640M240 480L267.8 640M260 480L301.7 640M280 480L335.7 640M300 480L369.6 640M320 480L403.5 640M340 480L437.4 640M360 480L471.3 640M380 480L505.2 640M400 480L539.1 640" stroke="#5e3818" stroke-width="1" opacity=".55"/>
+<path d="M-13.7 495.7L7.7 495.7M-5.3 512.3L17.5 512.3M36.3 485.3L56.8 485.3M4.3 531.3L28.8 531.3M47.6 500.4L69.3 500.4M15.4 553.3L41.8 553.3M60.3 517.7L83.6 517.7M28.4 578.9L57 578.9M95.8 489.6L116.7 489.6M75 537.5L100 537.5M43.8 609.4L75 609.4M111.2 505.3L133.4 505.3M92 560.5L119 560.5M128.7 523.3L152.5 523.3M112 587.4L141.3 587.4M157.6 494.1L178.8 494.1M148.9 544L174.4 544M135.7 619.5L167.9 619.5M177.4 510.4L200 510.4M172.3 568L200 568M200 483.7L220.3 483.7M200 529.1L224.3 529.1M200 596.4L230.1 596.4M221.6 498.7L243.3 498.7M226.2 550.7L252.3 550.7M233.1 630.3L266.1 630.3M246.2 515.7L269.3 515.7M256.7 576L285 576M262.1 488L282.8 488M274.4 535.2L299.2 535.2M292.8 605.8L323.8 605.8M288.2 503.5L310.2 503.5M307.1 557.8L333.8 557.8M317.9 521.2L341.5 521.2M345.3 584.3L374.4 584.3M326.5 492.4L347.6 492.4M352.1 541.6L377.5 541.6M390.8 615.8L422.6 615.8M357.4 508.5L379.9 508.5M391.9 565.2L419.3 565.2M361.6 482.2L381.7 482.2M392.7 527L416.8 527M393.3 497L414.8 497" stroke="#5e3818" stroke-width="1" opacity=".5"/>
+<!-- ゆかに うつる 光 -->
+<ellipse cx="200" cy="520" rx="200" ry="34" fill="url(#gym-sheen)"/>
+<rect x="148" y="482" width="104" height="40" fill="#fff" opacity=".06"/>
+<!-- コートの 線：白（バスケ）・黄（バレー）・緑（バドミントン） -->
+<g fill="none" stroke-linecap="round">
+  <path d="M0 489.6H400" stroke="#f4f1e6" stroke-width="2.4"/>
+  <path d="M147.9 489.6L130.6 569.4L269.4 569.4L252.1 489.6" stroke="#f4f1e6" stroke-width="2.6"/>
+  <path d="M269.4 569.4L269.9 576.5L268.2 583.7L264.2 590.7L257.8 597.4L249.4 603.3L238.9 608.2L226.9 612L213.8 614.3L200 615.1L186.2 614.3L173.1 612L161.1 608.2L150.6 603.3L142.2 597.4L135.8 590.7L131.8 583.7L130.1 576.5L130.6 569.4" stroke="#f4f1e6" stroke-width="2.8"/>
+  <path d="M130.6 569.4L133.1 562.7L137.4 556.3L143.4 550.7L150.8 545.7L159.3 541.5L168.7 538.2L178.7 535.9L189.3 534.4L200 534L210.7 534.4L221.3 535.9L231.3 538.2L240.7 541.5L249.2 545.7L256.6 550.7L262.6 556.3L266.9 562.7L269.4 569.4" stroke="#f4f1e6" stroke-width="2" stroke-dasharray="7 6"/>
+  <path d="M0 609.4H400" stroke="#ffd23a" stroke-width="3.4"/>
+  <path d="M0 523.8H96M304 523.8H400" stroke="#47c46a" stroke-width="2.2"/>
+  <path d="M60 480L-1 640M340 480L401 640" stroke="#47c46a" stroke-width="2.2"/>
+</g>
+<!-- ボール -->
+<g transform="translate(346 596)">
+  <ellipse cx="2" cy="16" rx="18" ry="4" fill="#000" opacity=".3"/>
+  <circle r="17" fill="url(#gym-ball)"/>
+  <path d="M-17 0h34M0 -17v34M-12 -12c8 6 8 18 0 24M12 -12c-8 6-8 18 0 24" stroke="#3a1a0a" stroke-width="1.6" fill="none"/>
+</g>
+<g transform="translate(58 520)">
+  <ellipse cx="1" cy="11" rx="12" ry="3" fill="#000" opacity=".3"/>
+  <circle r="11" fill="#f4f4f4"/>
+  <path d="M-11 0a11 11 0 0 1 11 -11c-2 6-1 12 4 16-6 1-11-1-15-5z" fill="#2f6fd6"/>
+  <path d="M0 -11a11 11 0 0 1 10 15c-5-2-9-1-13 3 1-6 1-12 3-18z" fill="#ffd23a"/>
+</g>
+<!-- かべぎわの かげ -->
+<rect y="480" width="400" height="8" fill="#000" opacity=".22"/>
+</svg>

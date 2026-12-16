@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 640" preserveAspectRatio="xMidYMax slice">
+<!-- すうがくの きょうしつ（柴田先生・けいさん）：夕やけの 教室・すうしきだらけの 黒板「最適解は？」・つくえ
+     ステージの 下から 352 まで（y=288〜）が いつも見える。上の方（時計・スピーカー）は たたかいで 広がったとき -->
+<defs>
+  <linearGradient id="ma-wall" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#22140f"/><stop offset=".62" stop-color="#57331f"/><stop offset="1" stop-color="#4a2b1b"/>
+  </linearGradient>
+  <linearGradient id="ma-sky" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#7a3a6a"/><stop offset=".5" stop-color="#ff8a4a"/><stop offset="1" stop-color="#ffd08a"/>
+  </linearGradient>
+  <linearGradient id="ma-board" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#1c4434"/><stop offset="1" stop-color="#22503e"/>
+  </linearGradient>
+  <linearGradient id="ma-floor" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#5e3b26"/><stop offset="1" stop-color="#2c1a10"/>
+  </linearGradient>
+  <linearGradient id="ma-shaft" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#ffb070" stop-opacity=".22"/><stop offset="1" stop-color="#ffb070" stop-opacity=".04"/>
+  </linearGradient>
+</defs>
+
+<!-- かべ -->
+<rect width="400" height="480" fill="url(#ma-wall)"/>
+<rect y="440" width="400" height="40" fill="#3a2216"/>
+<path d="M0 440h400" stroke="#7a4a2c" stroke-width="3"/>
+<!-- ゆか（木の いた・夕日の さしこみ） -->
+<rect y="480" width="400" height="160" fill="url(#ma-floor)"/>
+<path d="M0 480L-139.1 640M40 480L-71.3 640M80 480L-3.5 640M120 480L64.3 640M160 480L132.2 640M200 480L200 640M240 480L267.8 640M280 480L335.7 640M320 480L403.5 640M360 480L471.3 640M400 480L539.1 640M-25.2 509L19.8 509M38.2 482.6L78.6 482.6M6.9 527.5L55.2 527.5M-39.2 593.9L20.6 593.9M70.9 497.4L113.9 497.4M44.1 548.9L96 548.9M3.1 627.3L68.8 627.3M108.1 514.2L154 514.2M87.4 573.8L143.7 573.8M158.8 486.8L200 486.8M150.7 533.5L200 533.5M138.6 603.2L200 603.2M200 502.2L243.9 502.2M200 555.9L253.2 555.9M200 638.5L267.6 638.5M246.9 519.7L293.8 519.7M257.7 582L315.5 582M283.9 491.2L325.8 491.2M300.8 539.8L351.2 539.8M326.3 613L389.4 613M334.2 507.2L378.9 507.2M363.4 563.2L417.9 563.2M360.8 481.1L401 481.1M391.6 525.4L439.5 525.4" stroke="#24150c" stroke-width="1.2" opacity=".6"/>
+<path d="M0 492L70 492L170 572L0 600ZM0 610L40 602L130 640L0 640Z" fill="#ffb070" opacity=".1"/>
+<rect y="480" width="400" height="8" fill="#000" opacity=".25"/>
+<!-- 左の まど（夕やけ） -->
+<g>
+  <rect x="-4" y="236" width="40" height="196" fill="url(#ma-sky)"/>
+  <circle cx="14" cy="370" r="14" fill="#fff0b0" opacity=".9"/>
+  <path d="M-4 236h40v196H-4zM-4 334h40" fill="none" stroke="#6a4028" stroke-width="5"/>
+  <path d="M28 230c10 40 2 90 10 206h10c-6-116 0-166-10-206z" fill="#e8d6b4"/>
+  <path d="M33 236c6 50 2 110 6 196" stroke="#c8b08a" stroke-width="2" fill="none"/>
+</g>
+<!-- 夕日の 光すじ（かべに ななめ） -->
+<path d="M44 250L140 250L236 440L140 440ZM150 250L196 250L292 440L246 440Z" fill="url(#ma-shaft)"/>
+<!-- スピーカーと 時計（たたかいで 上が 見えたとき） -->
+<g>
+  <rect x="296" y="226" width="60" height="40" rx="4" fill="#8a5a34"/>
+  <rect x="302" y="232" width="48" height="28" rx="2" fill="#3a2418"/>
+  <path d="M306 238h40M306 244h40M306 250h40M306 256h40" stroke="#6a4a34" stroke-width="2"/>
+  <circle cx="200" cy="252" r="18" fill="#f1e9d6" stroke="#3a2418" stroke-width="4"/>
+  <path d="M200 252v-11M200 252l9 3" stroke="#2a1a10" stroke-width="2.4" stroke-linecap="round"/>
+</g>
+<!-- 黒板 -->
+<g>
+  <rect x="44" y="290" width="312" height="132" rx="3" fill="#8a5a34"/>
+  <rect x="50" y="296" width="300" height="120" fill="url(#ma-board)"/>
+  <path d="M56 404c40-6 90 4 140-2s100 6 148-4" stroke="#fff" stroke-opacity=".05" stroke-width="10" fill="none"/>
+  <g font-family="Mochiy Pop One, sans-serif" fill="#f2f0e2" fill-opacity=".88">
+    <text x="200" y="320" font-size="15" fill="#ffe27a" text-anchor="middle">最適解は？</text>
+    <text x="62" y="322" font-size="11">x²+y²=r²</text>
+    <text x="62" y="344" font-size="11"><tspan font-family="Georgia, Times New Roman, serif" font-weight="700" font-size="14">π</tspan>=3.14…</text>
+    <text x="62" y="366" font-size="11">√2=1.41…</text>
+    <text x="286" y="404" font-size="10" fill="#ffb0c8">y=x²</text>
+  </g>
+  <g stroke="#f2f0e2" stroke-opacity=".85" fill="none" stroke-linecap="round">
+    <path d="M64 404l22-30 26 30z" stroke-width="1.6"/>
+    <path d="M70 400h6v-6" stroke-width="1"/>
+    <path d="M272 398h70M300 404v-80" stroke-width="1.4"/>
+    <path d="M342 398l-5-3M342 398l-5 3M300 324l-3 5M300 324l3 5" stroke-width="1.4"/>
+    <path d="M276 336q24 108 48 0" stroke="#ffb0c8" stroke-width="1.8"/>
+    <path d="M232 336l6 6 12-14" stroke="#ffe27a" stroke-width="2"/>
+  </g>
+  <g font-family="Mochiy Pop One, sans-serif" font-size="8" fill="#f2f0e2" fill-opacity=".85">
+    <text x="61" y="412">a</text><text x="100" y="412">b</text><text x="102" y="386">c</text>
+  </g>
+  <!-- チョークの みぞ・黒板けし -->
+  <rect x="44" y="420" width="312" height="7" rx="2" fill="#6a4228"/>
+  <rect x="90" y="416" width="16" height="4" rx="1.5" fill="#f7f4ea"/><rect x="112" y="416" width="12" height="4" rx="1.5" fill="#ffe27a"/><rect x="130" y="416" width="10" height="4" rx="1.5" fill="#ff9ac0"/>
+  <rect x="290" y="410" width="34" height="10" rx="2" fill="#2a3a6a"/><rect x="290" y="416" width="34" height="4" fill="#d8d8d0"/>
+</g>
+<!-- 手前の つくえ（左右の すみ） -->
+<g>
+  <path d="M-20 572h96l6 10h-106z" fill="#b98a5a"/>
+  <rect x="-14" y="582" width="84" height="22" fill="#6c717c"/>
+  <path d="M-8 604l-4 40M64 604l4 40" stroke="#4c515a" stroke-width="5"/>
+  <path d="M324 572h96l-6 10h-96z" fill="#b98a5a"/>
+  <rect x="330" y="582" width="84" height="22" fill="#6c717c"/>
+  <path d="M336 604l-4 40M408 604l4 40" stroke="#4c515a" stroke-width="5"/>
+  <path d="M-20 572h96M324 572h96" stroke="#e0b484" stroke-width="2"/>
+</g>
+</svg>

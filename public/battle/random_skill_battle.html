@@ -6,16 +6,16 @@
 <title>ランダム技バトル</title>
 <base target="_self">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 懐かしいコマンドRPGの、夜の戦闘画面
    IDEA: スマホ縦1画面に収まる 携帯ゲーム機の画面
    PICTURE: 夜の草原に立つ魔物たち（SVGスプライト）
-   COLOUR and TYPE: 濃紺の空・深緑の地面・白枠の黒窓／カードは種類ごとの色。DotGothic16
+   COLOUR and TYPE: 濃紺の空・深緑の地面・白枠の黒窓／カードは種類ごとの色。文字は ポップな Mochiy Pop One
    LAYOUT: 戦闘画面＋メッセージ → パーティ2人 → 手札3列×2（すべて1画面） */
 :root{color-scheme:dark;--bg:#080a16;--ink:#fff;--gold:#ffd84a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "DotGothic16","Hiragino Kaku Gothic ProN",sans-serif;overflow-x:clip;position:relative;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Mochiy Pop One","Hiragino Kaku Gothic ProN",sans-serif;font-synthesis:none;overflow-x:clip;position:relative;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
   background:radial-gradient(120% 50% at 50% 0,#2a1f5a88,transparent 70%),radial-gradient(90% 40% at 50% 100%,#1b3a6a55,transparent 70%),var(--bg);background-attachment:fixed}
 button{font:inherit;color:inherit;cursor:pointer}
 .game{max-width:520px;margin:0 auto;padding:8px 10px 24px;display:flex;flex-direction:column;gap:6px}
@@ -40,6 +40,13 @@ h1{font-size:18px;line-height:1.1;margin:0;white-space:nowrap}
     linear-gradient(115deg,transparent 18%,#ffffff0d 18% 23%,transparent 23% 64%,#ffffff0a 64% 67%,transparent 67%) 0 0/100% 42% no-repeat,
     radial-gradient(circle at 82% 18%,#fff8 0 2.5%,transparent 3%),linear-gradient(var(--sky1),var(--sky2) 56%,var(--gr1) 56%,var(--gr2))}
 .stage::before{content:"";position:absolute;inset:0;background:radial-gradient(1px 1px at 12% 30%,#fff 50%,transparent),radial-gradient(1px 1px at 30% 12%,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 55% 28%,#fff 50%,transparent),radial-gradient(1px 1px at 68% 14%,#fff 50%,transparent),radial-gradient(1px 1px at 92% 40%,#fff 50%,transparent);opacity:.8}
+/* 先生ごとの へや（rooms/<room>.svg）：ろうかの かわりに ステージの いちばん うしろへ。
+   SVG は 下そろえで 横いっぱい（たたかいで ステージが 高くなると 上の方まで 見える）。
+   上は 場所の 名前が 読めるように 暗く、まわりは すこし 暗く、先生の 足もとは ほんのり 明るく */
+.roombg{position:absolute;inset:0;pointer-events:none}
+.roombg svg{display:block;width:100%;height:100%}
+.roombg::after{content:"";position:absolute;inset:0;background:linear-gradient(#000a,transparent 17%),radial-gradient(ellipse 46% 15% at 50% 89%,#ffffff1c,transparent 70%),radial-gradient(150% 105% at 50% 62%,transparent 52%,#000b)}
+.stage.room::before{display:none}
 .hud{position:absolute;top:4px;left:8px;right:6px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:3;font-size:13px;color:#dfe3ff;text-shadow:0 1px 2px #000}
 .hud .hl{display:flex;flex-direction:column;line-height:1.35}
 .hbs{display:flex;gap:6px}
@@ -62,6 +69,7 @@ h1{font-size:18px;line-height:1.1;margin:0;white-space:nowrap}
 .einfo{position:absolute;inset:0;z-index:6;overflow-y:auto;border-radius:10px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 12px;align-content:start}
 .einfo[hidden]{display:none}
 .einfo .ei-spr svg{width:100%;height:auto}
+.einfo .ei-spr img{width:100%!important;height:auto!important;border-radius:8px}
 .einfo h3{font-size:17px;font-weight:400;margin:0 0 2px;display:flex;justify-content:space-between;gap:8px;align-items:center}
 .einfo .ei-fl{font-size:13px;color:#cfd4ff;margin:0 0 4px}
 .einfo dl{display:grid;grid-template-columns:5.4em minmax(0,1fr);gap:2px 8px;margin:0 0 6px;font-size:14px}
@@ -75,7 +83,10 @@ h1{font-size:18px;line-height:1.1;margin:0;white-space:nowrap}
 .pw .pn{display:flex;justify-content:space-between;align-items:baseline;gap:4px;font-size:15px;border-bottom:2px solid #fff;margin-bottom:3px;white-space:nowrap}
 .pw .pn small{font-size:13px;color:#cfd4ff}
 .pw .hm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.pw .hm b{font-weight:400;font-size:14px}
+/* ポップ文字は 横に広いので HP と MP が ぶつからないように：ラベルを 小さく、HP の 列を すこし広く */
+.pw .hm{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}
+.pw .hm>span{font-size:11px}
+.pw .hm b{font-weight:400;font-size:12px}
 .gb{height:4px;background:#333;border-radius:3px;overflow:hidden;margin:1px 0 3px}
 .gb i{display:block;height:100%;transition:width .3s}
 .hpb i{background:#58e06a}.mpb i{background:#5aa8ff}
@@ -203,6 +214,9 @@ html,body{overflow-anchor:none}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{border-bottom:1px solid #2a2e50;padding:4px 6px;text-align:left;vertical-align:top}
 td.n{text-align:right;white-space:nowrap}
+/* 技リスト：技の名前は 1行のまま、効果は 読める はばで 折り返す（入りきらなければ 横に スクロール） */
+#skillList td:nth-child(2){white-space:nowrap}
+#skillList td:last-child{min-width:10em}
 .dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
 #fx{position:absolute;top:0;left:0;width:0;height:0;pointer-events:none}
 .pop{position:absolute;transform:translate(-50%,0);font-size:24px;color:#fff;text-shadow:0 0 3px #000,0 2px 0 #000;animation:rise .95s ease-out forwards;white-space:nowrap;z-index:5}
@@ -270,9 +284,29 @@ function start(THREE,gltf){
     r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');
     g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
   const ADD={map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending};
+  /* Blenderで作った先生：1本の タイムラインに わざが ならんでいるので、わざごとの クリップに 分ける
+     （シーンの extras.clips = {"fps":24,"clips":{"idle":[401,592],"attack":[1,72],...}}） */
+  const model=gltf.scene;
+  const clips=(()=>{const out={};try{const info=JSON.parse(model.userData.clips);
+    const all=new THREE.AnimationClip('all',-1,gltf.animations.flatMap(a=>a.tracks));
+    for(const[n,[s,e]]of Object.entries(info.clips))out[n]=THREE.AnimationUtils.subclip(all,n,s,e,info.fps)}catch(_){}return out})();
+  const hasClips=Object.keys(clips).length>0;
+  const mixer=gltf.animations.length?new THREE.AnimationMixer(model):null;
+  const idle=mixer&&clips.idle?mixer.clipAction(clips.idle):null;
+  if(idle)idle.play();else if(mixer&&!hasClips)mixer.clipAction(gltf.animations[0]).play();
+  if(mixer)mixer.update(0); /* 待機ポーズで 大きさを はかる */
+  let cur=null,dead=false;
+  /* わざを 1回 再生して、おわったら 待機に もどる。maxDur 秒より 長い わざは 早送り（バトルの テンポに あわせる） */
+  const move=(name,maxDur)=>{const c=clips[name];if(!c||!mixer||dead)return false;
+    const a=mixer.clipAction(c);a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;
+    a.timeScale=Math.max(1,c.duration/maxDur);a.fadeIn(.15).play();
+    if(cur&&cur!==a)cur.fadeOut(.15);if(idle)idle.fadeOut(.15);cur=a;return true};
+  if(mixer)mixer.addEventListener('finished',e=>{if(e.action!==cur||dead)return;cur.fadeOut(.3);if(idle)idle.reset().fadeIn(.3).play();cur=null});
+  model.traverse(o=>{if(o.isMesh)o.frustumCulled=false}); /* うごいて はみ出しても 消えないように */
+  model.updateMatrixWorld(true);
   /* 大きさを そろえる：高さ2、足元を y=0、中心を x=z=0 */
-  const model=gltf.scene,box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3());
-  const s=2/(size.y||1);model.scale.setScalar(s);
+  const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3());
+  const s=Math.min(2/(size.y||1),2.6/(size.x||1));model.scale.setScalar(s); /* はねの 大きい先生は 横幅で あわせる */
   const c=box.getCenter(new THREE.Vector3());model.position.set(-c.x*s,-box.min.y*s,-c.z*s);
   const root=new THREE.Group();root.add(model);scene.add(root);
   /* 足もとの やわらかい影 */
@@ -282,8 +316,7 @@ function start(THREE,gltf){
   const aura=new THREE.Sprite(new THREE.SpriteMaterial({...ADD,color:0xff4040,opacity:0}));
   aura.scale.set(1.7,2.3,1);aura.position.set(0,1.05,-.5);scene.add(aura);
   const cam=new THREE.PerspectiveCamera(28,W/H,.1,50);cam.position.set(0,1.1,5.2);cam.lookAt(0,1,0);
-  const mixer=gltf.animations.length?new THREE.AnimationMixer(model):null;
-  if(mixer)mixer.clipAction(gltf.animations[0]).play();
+  move('start',6); /* 登場シーンが ある先生（大澤先生）は さいしょに 再生 */
   const part=n=>model.getObjectByName(n),P={head:part('head'),armL:part('armL'),armR:part('armR')};
   const rest=new Map(Object.values(P).filter(Boolean).map(o=>[o,o.rotation.clone()]));
   const rot=(o,x=0,z=0)=>{const r=o&&rest.get(o);if(r)o.rotation.set(r.x+x,r.y,r.z+z)};
@@ -297,9 +330,15 @@ function start(THREE,gltf){
   const HIT=.9,ATK=1.3;
   let hitT=0,atkT=0,downK=0;
   /* ダメージ：属性つきの エフェクト（rsb-hit）。どくなど それ以外の ダメージは 白い火花 */
-  addEventListener('rsb-hit',e=>{const d=e.detail;if(d.side!=='e')return;hitT=HIT;burst(d.el,d.big)});
-  new MutationObserver(()=>{if(canvas.closest('.en.hit')&&hitT<HIT*.5){hitT=HIT;burst(null,false)}}).observe(document.getElementById('enemies'),{subtree:true,attributes:true,attributeFilter:['class']});
-  addEventListener('rsb-foe-act',()=>{atkT=ATK});
+  /* 当たったら（わざの とちゅうで なければ）やられモーション。なければ ぼうぎょ */
+  const flinch=()=>{if(!cur||cur.getClip().name==='idle')clips.hit?move('hit',.9):move('defend',.9)};
+  addEventListener('rsb-hit',e=>{const d=e.detail;if(d.side!=='e')return;hitT=HIT;burst(d.el,d.big);flinch()});
+  new MutationObserver(()=>{if(canvas.closest('.en.hit')&&hitT<HIT*.5){hitT=HIT;burst(null,false);flinch()}}).observe(document.getElementById('enemies'),{subtree:true,attributes:true,attributeFilter:['class']});
+  /* 先生の番：こうげき・わざ（ひっさつ）・ぼうぎょ。クリップが なければ 手づくりの こうげきモーション */
+  addEventListener('rsb-foe-act',e=>{const kind=(e.detail&&e.detail.kind)||'attack';
+    if(kind==='defend'){move('defend',1.2);return}
+    if(!(kind==='special'&&move('special',2.6)))move('attack',1.6);
+    atkT=ATK});
   /* 当たったとき 赤く光らせる */
   const mats=[];model.traverse(o=>{if(o.isMesh){o.material=o.material.clone();if(o.material.emissive)mats.push(o.material)}});
   /* 当たったとき：光る火花 ＋ 衝撃の輪 ＋ 一瞬の白いフラッシュ */
@@ -357,14 +396,15 @@ function start(THREE,gltf){
     const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
     if(mixer)mixer.update(dt);
     hitT=Math.max(0,hitT-dt);atkT=Math.max(0,atkT-dt);
-    const dead=!!canvas.closest('.en.dead');downK=Math.min(1,Math.max(0,downK+(dead?dt/1.2:-dt*3)));
+    dead=!!canvas.closest('.en.dead');downK=Math.min(1,Math.max(0,downK+(dead?dt/1.2:-dt*3)));
     /* こうげき 3段階：ため(0-.35) → ふみこみ(.35-.6) → もどる(.6-1) */
     const k=atkT>0?1-atkT/ATK:0;
-    const wind=k<.35?ease(k/.35):k<.6?1-ease((k-.35)/.25):0;
-    const lunge=k<.35?0:k<.6?ease((k-.35)/.25):k<1?1-ease((k-.6)/.4):0;
+    /* クリップで 体が うごく先生は、手づくりの ふみこみを ひかえめに */
+    const pk=hasClips?.35:1;
+    const wind=(k<.35?ease(k/.35):k<.6?1-ease((k-.35)/.25):0)*pk;
+    const lunge=(k<.35?0:k<.6?ease((k-.35)/.25):k<1?1-ease((k-.6)/.4):0)*pk;
     const swing=k<.35?-wind:lunge; /* 腕：うしろに ためて → 前へ ふる */
-    const so=k>.4&&k<.7?Math.sin((k-.4)/.3*Math.PI):0;
-    slashCore.material.opacity=so;slashGlow.material.opacity=so*.55;
+    const so=k>.4&&k<.7?Math.sin((k-.4)/.3*Math.PI):0;    slashCore.material.opacity=so;slashGlow.material.opacity=so*.55;
     slash.rotation.z=-.4-(k-.4)*2.2;slash.scale.setScalar(.9+so*.2);
     aura.material.opacity=(wind*.8+lunge*.35)*(.85+Math.sin(t*20)*.15);
     aura.scale.set(1.7+wind*.25,2.3+wind*.25,1);
@@ -372,8 +412,8 @@ function start(THREE,gltf){
     const h=hitT/HIT,shake=h>.4?Math.sin(t*60)*.06*h:0;
     const red=h>0?Math.max(0,Math.sin(h*Math.PI*3))*.55*h:0;
     for(const m of mats)m.emissive.setRGB(red,red*.1,red*.1);
-    root.rotation.y=Math.sin(t*.8)*.3;
-    root.rotation.x=-ease(h)*.55+lunge*.3-wind*.15-ease(downK)*1.45;
+    root.rotation.y=Math.sin(t*.8)*(hasClips?.15:.3);
+    root.rotation.x=-ease(h)*(hasClips?.25:.55)+lunge*.3-wind*.15-ease(downK)*1.45;
     root.position.x=shake;
     root.position.z=lunge*.8-wind*.25-h*.3;
     root.position.y=Math.sin(t*2)*.03+lunge*.12;
@@ -644,7 +684,9 @@ const FOE={teacher:{...DEFAULT_FOE,...cf,n:esc(cf.n||DEFAULT_FOE.n),h:cf.h||DEFA
 const SPR={teacher:cf.img
   ?`<img src="${esc(cf.img)}" alt="" draggable="false" style="display:block;height:100%;width:auto;filter:drop-shadow(0 5px 3px #0007)">`
   :`<svg viewBox="0 0 100 140"><ellipse cx="50" cy="134" rx="30" ry="5" fill="#0006"/><rect x="30" y="56" width="40" height="72" rx="10" fill="#3a4a7a"/><circle cx="50" cy="36" r="18" fill="#e8c0a0"/><rect x="38" y="30" width="24" height="6" rx="3" fill="#222"/><path d="M44 46Q50 50 56 46" stroke="#222" stroke-width="2" fill="none"/></svg>`};
-const BATTLES=[{name:esc((CFG&&CFG.place)||'がっこうの ろうか'),foes:['teacher'],sky:['#140f38','#3a2a7a','#2a2a4a','#141428']}];
+/* room：先生ごとの へや（rooms/<room>.svg）。無ければ ろうか */
+const ROOM=CFG&&typeof CFG.room==='string'&&/^[a-z-]+$/.test(CFG.room)?CFG.room:null;
+const BATTLES=[{name:esc((CFG&&CFG.place)||'がっこうの ろうか'),room:ROOM,foes:['teacher'],sky:['#140f38','#3a2a7a','#2a2a4a','#141428']}];
 const HB=[
   {hp:150,mp:60,atk:44,def:28,mag:34,spd:30,...((CFG&&CFG.hero)||{}),n:esc((CFG&&CFG.hero&&CFG.hero.n)||'プレイヤー')},
   {hp:120,mp:70,atk:36,def:22,mag:40,spd:28,...((CFG&&CFG.helper)||{}),n:esc((CFG&&CFG.helper&&CFG.helper.n)||'なかま'),helper:true},
@@ -693,12 +735,20 @@ function resetStatus(u){u.st={atk:0,def:0,spd:0};u.sleep=u.poison=u.regen=0;u.ch
 function build(){
   const b=BATTLES[G.bi],st=$('stage').style;
   ['--sky1','--sky2','--gr1','--gr2'].forEach((k,i)=>st.setProperty(k,b.sky[i]));
+  if(b.room&&!$('stage').querySelector('.roombg'))loadRoom(b.room);
   $('stage').querySelector('.win-fx')?.remove();
   $('enemies').dataset.n=G.foes.length;
   $('enemies').innerHTML=G.foes.map(f=>`<div class="en" id="u${f.id}" data-u="${f.id}"><div class="cur">▼</div><div class="spr" style="height:${f.h}px">${SPR[f.key]}</div><div class="enm">${f.name}</div><div class="sts"></div></div>`).join('');
   $('loc').textContent=b.name;
   $('party').innerHTML=G.heroes.map(h=>`<div class="win pw${h.helper?' pal':''}" id="u${h.id}" data-u="${h.id}"><div class="cur">▼</div><div class="pn"><span><i class="av">${h.helper?'🐶':'🧑‍🎓'}</i>${h.name}</span><small>${h.helper?(AUTO_HELPER?'オート':'なかま'):(UNLOCK.tabs?'タップ→ほじょ':'')}</small></div><div class="hm"><span>HP <b class="hp"></b></span><span>MP <b class="mp"></b></span></div><div class="hm"><div class="gb hpb"><i></i></div><div class="gb mpb"><i></i></div></div><div class="sv"></div><div class="sts"></div><div class="ch"></div></div>`).join('');
   update();
+}
+/* へやの SVG を そのまま はめこむ（ページの ポップ文字が 黒板の 字にも つかえる）。読めなければ ろうかの まま */
+function loadRoom(room){
+  const st=$('stage'),bg=document.createElement('div');bg.className='roombg';st.prepend(bg);
+  fetch(`rooms/${room}.svg`).then(r=>r.ok?r.text():Promise.reject(r.status))
+    .then(t=>{bg.innerHTML=t;st.classList.add('room')})
+    .catch(e=>{bg.remove();console.warn('room not loaded:',room,e)});
 }
 function stsHTML(u){
   if(!u.alive)return '';
@@ -1026,8 +1076,10 @@ async function act(a){
   if(a.ai){const c=enemyChoose(u);a.s=c.s;a.tgt=c.tgt}
   const s=a.s;if(!s)return;
   log.length=0;
-  if(s.guard){await s.run(u);return}
-  if(u.side==='e')window.dispatchEvent(new Event('rsb-foe-act')); /* 3Dモデルの こうげきモーション */
+  /* 3Dモデルの モーション（kind：attack ふつうの こうげき / special わざ・じゅもん / defend ぼうぎょ） */
+  const foeAct=kind=>{if(u.side==='e')window.dispatchEvent(new CustomEvent('rsb-foe-act',{detail:{kind}}))};
+  if(s.guard){foeAct('defend');await s.run(u);return}
+  foeAct(s===E.atk?'attack':'special');
   await say(s.start?s.start(u):s===E.atk?`${u.name}の こうげき！`:isSpell(s.n)?`${u.name}は ${s.n}を となえた！`:`${u.name}の ${s.n}！`,500);
   if(!u.auto&&u.mp<s.mp){await say('MPが たりない！');return}
   if(!u.auto)u.mp-=s.mp;update();
