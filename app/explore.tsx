@@ -63,7 +63,11 @@ export default function Explore({ progress, onCodeword, onHome }: Props) {
         <div className="map-brand">
           <span className="brand-mark" aria-hidden="true">✦</span>
           <div>
-            <strong>AR BOSS SHOOTING</strong>
+            <strong>
+              ティーチャー
+              <wbr />
+              クエスト
+            </strong>
             <span>個人チャレンジ</span>
           </div>
         </div>

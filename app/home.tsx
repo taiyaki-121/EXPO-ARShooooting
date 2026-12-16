@@ -89,7 +89,7 @@ export default function Home({ progress, stats, update, onMap, onScan, onSignOut
         <div className="home2-logo">
           <span className="home2-logo-mark" aria-hidden="true">✦</span>
           <strong>
-            AR <span>SHOOTING</span>
+            ティーチャー<span>クエスト</span>
           </strong>
         </div>
         <button className="round-btn" onClick={onMap}>

@@ -49,7 +49,9 @@ export default function Entry({ onJoin }: { onJoin: (nickname: string) => Promis
       <div className="entry-layout">
         <section className="event-panel">
           <h1>
-            AR <span>SHOOTING</span>
+            ティーチャー
+            <br />
+            <span>クエスト</span>
           </h1>
         </section>
 
